@@ -4,10 +4,8 @@ import { gsap } from 'gsap';
 type HoverMap = Record<string, string>;
 
 const HOVER_TEXT: HoverMap = {
-  '.grabme': 'grab me',
   '.read': 'checkout my goodreads',
   '.watch': 'visit my letterboxd',
-  '.avatar': 'spin me',
   '.livevers': 'see it in action',
   '.learn': 'click to learn more',
 };
@@ -26,17 +24,13 @@ export const useCursorHoverText = (
       const text = HOVER_TEXT[selector];
       labelRef.current!.textContent = text;
 
-      const isDark = [
-        '.read',
-        '.watch',
-        '.avatar',
-        '.livevers',
-        '.learn',
-      ].includes(selector);
+      const isDark = ['.read', '.watch', '.livevers', '.learn'].includes(
+        selector
+      );
       gsap.set(labelRef.current, {
         backgroundColor: isDark ? '#000000c7' : 'rgba(255,255,255,0.8)',
         color: isDark ? '#fff' : '#000',
-        left: selector === '.grabme' ? '90px' : '120px',
+        left: '120px',
       });
 
       gsap.to(labelRef.current, {

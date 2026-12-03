@@ -36,7 +36,7 @@ export const experienceInfo = [
     ],
   },
   {
-    role: 'Software Development Intern',
+    role: 'Gen AI Intern',
     company: 'Sunbeam Infotech',
     period: 'Dec 2025 – Jan 2026',
     points: [
