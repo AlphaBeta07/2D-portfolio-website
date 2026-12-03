@@ -1,5 +1,136 @@
 export const portfolioItems = [
   {
+    slug: 'punebus',
+    text: 'PuneBus',
+    image: '/punebus1.png',
+    tagline: 'Pune & PCMC Multimodal Transit',
+    mainTagline: 'PMPML BUS · PUNE METRO · WALKING · GEMINI AI',
+    category: 'Public Transit / Artificial Intelligence / Geospatial Web Platform',
+    aboutPics: [
+      '/punebus1.png',
+      '/punebus2.png',
+      '/punebus3.png',
+      '/punebus4.png',
+      '/punebus5.png',
+      '/punebus6.png',
+      '/punebus7.png',
+      '/punebus8.png',
+      '/punebus9.png',
+      '/punebus10.png',
+    ],
+    description:
+      'PuneBus is an intelligent public transportation platform designed to simplify commuting across Pune and Pimpri-Chinchwad (PCMC). It integrates PMPML buses, Pune Metro, and walking routes into a unified journey-planning experience. Built around a map-first geospatial architecture with GTFS schedules, live fleet GPS telemetry, OpenTripPlanner, and Valhalla pedestrian routing, the platform provides real-time bus tracking, interactive route visualization, nearby bus stop discovery, destination-based search, verified official fare information, saved journeys, and AI-powered travel assistance using the Gemini API.',
+    link: 'https://github.com/AlphaBeta07/PuneBus',
+    more: ['/portfolio/camassis', '/portfolio/quaddle'],
+    moreImgs: ['/camassis1.png', '/quaddledemo.gif'],
+
+    features: [
+      {
+        title: 'Unified Multimodal Journey Planner',
+        description:
+          'Plans end-to-end commutes combining PMPML buses, Pune Metro (Purple & Aqua Lines), and OSM pedestrian walking segments, sortable by Fastest, Cheapest, Least Walk, Fewest Transfers, and Earliest arrival.',
+      },
+      {
+        title: 'Real-Time PMPML Fleet Tracking',
+        description:
+          'Tracks 1,300+ active PMPML buses via Chartr and GTFS-Realtime feeds with smooth coordinate interpolation, strict GPS freshness checks (Live, Delayed, Scheduled), and AC / Non-AC / fleet filters.',
+      },
+      {
+        title: 'Gemini AI Travel Assistant',
+        description:
+          'Natural-language conversational trip assistant ("Ask PuneBus AI") built on the Gemini API with 9 controlled backend tools so every stop, timetable, and fare answer comes strictly from verified transit routers.',
+      },
+      {
+        title: 'Interactive Vector Map & 3D Isometric Buses',
+        description:
+          'MapLibre GL JS interface featuring custom WebGL2 3D isometric bus sprites, multi-route lane bundling, selectable Default, Satellite, Transit, and Traffic styles, plus Dark Map mode.',
+      },
+      {
+        title: 'Network Explorer & Destination Search',
+        description:
+          'Instant search across 689 directional PMPML routes, 7,011 stops, 28 operational Pune Metro stations, major IT parks (Hinjawadi, Magarpatta, Kharadi), vehicle numbers (MH12 / MH14), and landmarks.',
+      },
+      {
+        title: 'Verified PMPML & Metro Fare Engine',
+        description:
+          'Official stage-based PMPML fare calculator (including senior concessions) and 28x28 Pune Metro Token/QR & NCMC (-10%) fare calculator verified against published authority charts.',
+      },
+      {
+        title: 'Nearby Stop & Pedestrian Walk Discovery',
+        description:
+          'Progressive spatial radius search (500 m to 2 km) identifying nearest bus stops and Metro stations with turn-by-turn Valhalla/OSRM footpath routing and predicted arrival times.',
+      },
+      {
+        title: 'Saved Journeys & Quick Commute Templates',
+        description:
+          'Save frequent daily itineraries for one-tap access alongside curated commute presets such as Swargate to Hinjawadi IT Park and Deccan Gymkhana to Viman Nagar.',
+      },
+      {
+        title: 'Bidirectional Route & Stop Rail View',
+        description:
+          'Inspect road-snapped route polylines with directional chevrons, UP/DOWN two-rail stop diagrams, first/last bus timings, and 24-hour departure frequency charts.',
+      },
+      {
+        title: 'Mobile-First PWA & Offline Resilience',
+        description:
+          'Responsive multi-snap bottom sheets (320px to 1920px+) paired with an installable Progressive Web App shell and service worker caching for static transit schedules.',
+      },
+    ],
+
+    technologies: [
+      {
+        title: 'Python & FastAPI',
+        description:
+          'High-performance async REST and GeoJSON API backend handling live fleet ingestion, spatial proximity queries, fare calculation, and AI tool orchestration.',
+      },
+      {
+        title: 'Gemini API (google-genai)',
+        description:
+          'Powers the grounded conversational journey assistant with structured schemas, automatic fallback models, and real-time transit router function calling.',
+      },
+      {
+        title: 'MapLibre GL JS & WebGL2',
+        description:
+          'Renders fullscreen vector and satellite maps, custom 3D isometric bus sprites, multi-route cables, and layered transit overlays.',
+      },
+      {
+        title: 'JavaScript (ES6) & CSS3',
+        description:
+          'Responsive consumer UI featuring draggable bottom sheets, multi-mode transit cards, layer switchers, and dark map theming.',
+      },
+      {
+        title: 'GTFS & GTFS-Realtime',
+        description:
+          'Processes full PMPML and Pune Metro GTFS schedules (689 directional routes, 7,011 stops, 403,618 stop times) alongside live Protobuf/JSON telemetry feeds.',
+      },
+      {
+        title: 'OpenTripPlanner & Valhalla',
+        description:
+          'Multimodal transit graph routing combined with OpenStreetMap pedestrian street-graph footpath distances and turn-by-turn walking steps.',
+      },
+      {
+        title: 'SQLite Spatial Store',
+        description:
+          'Indexed transit database (pune_transit.db) powering sub-second stop lookups, Haversine radius scans, and verified stage fare tables.',
+      },
+      {
+        title: 'Pydantic & HTTPX',
+        description:
+          'Provides strict request/response validation and resilient async HTTP communication with live GPS, OTP, and OSM Nominatim/Photon services.',
+      },
+      {
+        title: 'Docker & Render',
+        description:
+          'Automated container build pipeline that compiles GTFS map layers and serves the unified FastAPI + PWA deployment.',
+      },
+      {
+        title: 'PWA & Service Worker',
+        description:
+          'Installable web app manifest and service worker caching static transit data and app shell assets for reliable mobile use.',
+      },
+    ],
+  },
+  {
     slug: 'camassis',
     text: 'CamAssis',
     image: '/camassis1.png',

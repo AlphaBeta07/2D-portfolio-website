@@ -1,5 +1,11 @@
 export const portfolioItems = [
   {
+    link: '/portfolio/punebus',
+    text: 'PuneBus',
+    image: '/punebus1.png',
+    description: 'Intelligent Pune & PCMC multimodal transit planner with Gemini AI.',
+  },
+  {
     link: '/portfolio/camassis',
     text: 'CamAssis',
     image: '/camassis1.png',

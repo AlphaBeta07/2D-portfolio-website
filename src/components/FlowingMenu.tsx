@@ -54,7 +54,10 @@ const MenuItem: React.FC<MenuItemProps> = ({
       onClick: handleClick,
     });
 
-  const isPhoneScreen = image.includes('camassis');
+  const isPhoneScreen = image.includes('camassis') || image.includes('punebus');
+  const phoneBorderClass = image.includes('punebus')
+    ? 'border-[#E91E4D] shadow-rose-500/20'
+    : 'border-[#F5BA13] shadow-yellow-500/20';
 
   return (
     <div
@@ -126,7 +129,7 @@ const MenuItem: React.FC<MenuItemProps> = ({
         ref={imgRef}
         className={`absolute top-0 left-0 opacity-0 pointer-events-none transition-opacity duration-150 z-30 ${
           isPhoneScreen
-            ? 'w-24 h-48 rounded-2xl bg-contain bg-no-repeat bg-center bg-[#151518] border-2 border-[#F5BA13] shadow-2xl shadow-yellow-500/20'
+            ? `w-24 h-48 rounded-2xl bg-contain bg-no-repeat bg-center bg-[#151518] border-2 shadow-2xl ${phoneBorderClass}`
             : 'w-32 h-20 rounded-lg bg-cover bg-center border border-white/20'
         }`}
         style={{

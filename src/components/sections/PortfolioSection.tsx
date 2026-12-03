@@ -36,7 +36,7 @@ const PortfolioSection = ({
   return (
     <div
       ref={portfolioSectionRef}
-      className='min-h-screen w-full flex flex-col min-[320px]:justify-center sm:justify-evenly gap-10 sm:gap-16 py-12 sm:py-0 bg-neutral-900 relative'
+      className='min-h-screen w-full flex flex-col min-[320px]:justify-center sm:justify-evenly gap-10 sm:gap-16 py-12 sm:py-16 bg-neutral-900 relative'
     >
       {/* Title  */}
       <div

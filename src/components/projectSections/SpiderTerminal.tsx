@@ -189,63 +189,70 @@ export default function SpiderTerminal({ project }: { project: Project }) {
               </div>
             )}
 
-            {activeTab === 'OVERVIEW' && (
-              <div className='flex flex-col items-center gap-6 w-full'>
-                {project.video ? (
-                  <div className='pixel-panel p-2 w-full max-w-4xl aspect-video relative bg-black flex items-center justify-center overflow-hidden'>
-                    <video
-                      src={project.video}
-                      controls
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      className='w-full h-full object-contain'
-                    />
-                  </div>
-                ) : (
-                  <div
-                    className='pixel-panel p-2 w-full max-w-4xl min-h-[340px] max-h-[60vh] aspect-video relative bg-black flex items-center justify-center overflow-hidden cursor-pointer'
-                    onClick={() => setLightboxIndex(0)}
-                  >
-                    <Image
-                      src={project.image}
-                      alt={project.text}
-                      fill
-                      className='object-contain'
-                      unoptimized
-                      priority
-                    />
-                  </div>
-                )}
-                {project.video ? (
-                  <div className='pixel-panel-blue p-2 w-full max-w-3xl min-h-[260px] max-h-[50vh] aspect-video relative bg-[#071B38] flex items-center justify-center overflow-hidden'>
-                    <Image
-                      src={project.image}
-                      alt={project.text}
-                      fill
-                      className='object-contain'
-                      unoptimized
-                    />
-                  </div>
-                ) : (
-                  project.aboutPics[0] && (
+            {activeTab === 'OVERVIEW' && (() => {
+              const primaryIdx = project.aboutPics.indexOf(project.image);
+              const secondaryPic =
+                project.aboutPics[0] === project.image ? project.aboutPics[1] : project.aboutPics[0];
+              const secondaryIdx = secondaryPic ? project.aboutPics.indexOf(secondaryPic) : -1;
+
+              return (
+                <div className='flex flex-col items-center gap-6 w-full'>
+                  {project.video ? (
+                    <div className='pixel-panel p-2 w-full max-w-4xl aspect-video relative bg-black flex items-center justify-center overflow-hidden'>
+                      <video
+                        src={project.video}
+                        controls
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        className='w-full h-full object-contain'
+                      />
+                    </div>
+                  ) : (
                     <div
-                      className='pixel-panel-blue p-2 w-full max-w-3xl min-h-[260px] max-h-[50vh] aspect-video relative bg-[#071B38] flex items-center justify-center overflow-hidden cursor-pointer'
-                      onClick={() => setLightboxIndex(1)}
+                      className='pixel-panel p-2 w-full max-w-4xl min-h-[340px] max-h-[60vh] aspect-video relative bg-black flex items-center justify-center overflow-hidden cursor-pointer'
+                      onClick={() => setLightboxIndex(primaryIdx >= 0 ? primaryIdx : 0)}
                     >
                       <Image
-                        src={project.aboutPics[0]}
-                        alt="Overview 2"
+                        src={project.image}
+                        alt={project.text}
+                        fill
+                        className='object-contain'
+                        unoptimized
+                        priority
+                      />
+                    </div>
+                  )}
+                  {project.video ? (
+                    <div className='pixel-panel-blue p-2 w-full max-w-3xl min-h-[260px] max-h-[50vh] aspect-video relative bg-[#071B38] flex items-center justify-center overflow-hidden'>
+                      <Image
+                        src={project.image}
+                        alt={project.text}
                         fill
                         className='object-contain'
                         unoptimized
                       />
                     </div>
-                  )
-                )}
-              </div>
-            )}
+                  ) : (
+                    secondaryPic && (
+                      <div
+                        className='pixel-panel-blue p-2 w-full max-w-3xl min-h-[260px] max-h-[50vh] aspect-video relative bg-[#071B38] flex items-center justify-center overflow-hidden cursor-pointer'
+                        onClick={() => setLightboxIndex(secondaryIdx >= 0 ? secondaryIdx : 0)}
+                      >
+                        <Image
+                          src={secondaryPic}
+                          alt="Overview 2"
+                          fill
+                          className='object-contain'
+                          unoptimized
+                        />
+                      </div>
+                    )
+                  )}
+                </div>
+              );
+            })()}
 
             {activeTab === 'TECH_STACK' && (
               <div className='space-y-6'>
@@ -276,7 +283,7 @@ export default function SpiderTerminal({ project }: { project: Project }) {
             {activeTab === 'SCREENSHOTS' && (
               <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6'>
                 {project.aboutPics.filter(Boolean).map((img, i) => {
-                  const isPortrait = img.includes('camassis');
+                  const isPortrait = img.includes('camassis') || img.includes('punebus');
                   return (
                     <div
                       key={i}
