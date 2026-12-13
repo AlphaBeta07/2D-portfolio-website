@@ -7,10 +7,10 @@ export const getTexts = (
   textLeftRef: React.RefObject<HTMLHeadingElement | null>,
   textRightRef: React.RefObject<HTMLHeadingElement | null>
 ) => [
-    { ref: textLeftRef, text: 'fullstack', top: 'min-[320px]:top-5 md:top-15' },
+    { ref: textLeftRef, text: 'AIML', top: 'min-[320px]:top-5 md:top-15' },
     {
       ref: textRightRef,
-      text: 'developer',
+      text: 'Engineer',
       top: 'min-[320px]:top-12 sm:top-20 md:top-35',
     },
   ];
@@ -47,7 +47,12 @@ export const getAboutItems = (
     {
       label: 'Location:',
       value: (
-        <Highlighter ref={highlightLocation} color='#78c2ff' action='box'>
+        <Highlighter
+          ref={highlightLocation}
+          color='#78c2ff'
+          action='box'
+          className='inline-block sm:block sm:w-fit'
+        >
           Ichalkaranji, Maharashtra, India
         </Highlighter>
       ),
@@ -63,8 +68,13 @@ export const getAboutItems = (
     {
       label: 'Core tech stack:',
       value: (
-        <Highlighter ref={highlightTech} color='#f278ff8b' action='highlight'>
-          React, Next.js, TypeScript, Tailwind CSS
+        <Highlighter
+          ref={highlightTech}
+          color='#f278ff8b'
+          action='highlight'
+          className='inline sm:block sm:w-fit'
+        >
+          Python, React.js, Next.js, TypeScript, Node.js, <br /> SQL, GenAI
         </Highlighter>
       ),
     },

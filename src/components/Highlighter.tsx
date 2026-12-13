@@ -20,6 +20,7 @@ interface HighlighterProps {
   animationDuration?: number;
   padding?: number;
   multiline?: boolean;
+  className?: string;
 }
 
 export interface HighlighterHandle {
@@ -37,6 +38,7 @@ export const Highlighter = forwardRef<HighlighterHandle, HighlighterProps>(
       animationDuration = 1,
       padding,
       multiline = true,
+      className = 'inline-block',
     },
     ref
   ) => {
@@ -154,7 +156,10 @@ export const Highlighter = forwardRef<HighlighterHandle, HighlighterProps>(
     }, []);
 
     return (
-      <span ref={containerRef} className='relative inline-block bg-transparent'>
+      <span
+        ref={containerRef}
+        className={`relative bg-transparent ${className}`}
+      >
         {children}
       </span>
     );

@@ -60,6 +60,7 @@ export default function AboutSection() {
   const flowers = getFlowers(flowerRef1, flowerRef2, flowerRef3);
   const aboutItems = getAboutItems(highlightLocation, highlightTech);
   const hobbies = getHobbies(highlightReading, highlightMovies);
+  const infoItems = [...aboutItems, ...hobbies];
 
   return (
     <div
@@ -137,26 +138,23 @@ export default function AboutSection() {
 
         {/* Info */}
         <div className='first text-center text-black z-2 md:max-w-[50vw] min-[320px]:max-w-[90vw] min-[320px]:-mt-3 md:mt-[25vh]'>
-          <ul className='sm:text-xl min-[320px]:text-sm text-left leading-loose list-disc list-inside space-y-2 tracking-wide'>
-            {aboutItems.map(({ label, value }, i) => (
-              <li key={i}>
-                <span className='font-bold tracking-wide font-holtwood pr-2'>
-                  {label}
+          <ul className='sm:text-xl min-[320px]:text-sm text-left leading-loose space-y-2 tracking-wide'>
+            {infoItems.map(({ label, value }, i) => (
+              <li key={i} className='flex items-baseline'>
+                <span
+                  aria-hidden='true'
+                  className='mr-[1em] select-none shrink-0'
+                >
+                  •
                 </span>
-                {value}
-              </li>
-            ))}
-
-            <ul className='list-disc pl-5'>
-              {hobbies.map(({ label, value }, i) => (
-                <li key={i}>
-                  <span className='font-bold tracking-wide font-holtwood pr-2'>
+                <div className='relative min-w-0 sm:flex sm:items-baseline'>
+                  <span className='font-bold tracking-wide font-holtwood pr-2 sm:pr-3 shrink-0'>
                     {label}
                   </span>
-                  {value}
-                </li>
-              ))}
-            </ul>
+                  <span className='min-w-0 sm:block'>{value}</span>
+                </div>
+              </li>
+            ))}
           </ul>
         </div>
       </div>

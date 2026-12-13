@@ -2,7 +2,7 @@ export const experienceInfo = [
   {
     role: 'Google Student Ambassador',
     company: 'Google Student Ambassador Program',
-    period: 'June 2026 – Present',
+    period: 'June 2026 – Dec 2026',
     points: [
       'Represent Google on campus by promoting AI, Cloud, Android, and developer technologies through workshops, events, and community initiatives while increasing student engagement.',
       'Organize coding sessions, hackathons, mentor aspiring developers, and connect students with Google learning resources, certifications, and career opportunities.',
@@ -11,7 +11,7 @@ export const experienceInfo = [
   {
     role: 'GeeksforGeeks Campus Mantri',
     company: 'GeeksforGeeks',
-    period: 'June 2026 – Present',
+    period: 'June 2026 – Dec 2026',
     points: [
       'Represent GeeksforGeeks on campus by promoting coding culture, competitive programming, and technical learning through workshops, contests, and community initiatives.',
       'Organize coding events, mentor students, and connect peers with GeeksforGeeks resources, opportunities, and career development programs.',
@@ -20,7 +20,7 @@ export const experienceInfo = [
   {
     role: 'Full Stack Development Intern',
     company: 'Sysslan IT Solutions',
-    period: 'May 2026 – Present',
+    period: 'May 2026 – June 2026',
     points: [
       'Building scalable full-stack applications and integrating modern technologies to deliver efficient solutions.',
       'Collaborating on real-world projects, driving innovation from development to deployment.',
@@ -29,7 +29,7 @@ export const experienceInfo = [
   {
     role: 'Frontend Development Intern',
     company: 'CodeAlpha',
-    period: 'May 2026 – May 2026',
+    period: 'May 2026 – June 2026',
     points: [
       'Developed responsive web applications with reusable UI components and optimized user experiences.',
       'Applied modern frontend technologies to build high-performance, project-driven solutions.',

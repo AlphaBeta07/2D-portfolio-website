@@ -20,7 +20,7 @@ export const portfolioItems = [
     ],
     description:
       'PuneBus is an intelligent public transportation platform designed to simplify commuting across Pune and Pimpri-Chinchwad (PCMC). It integrates PMPML buses, Pune Metro, and walking routes into a unified journey-planning experience. Built around a map-first geospatial architecture with GTFS schedules, live fleet GPS telemetry, OpenTripPlanner, and Valhalla pedestrian routing, the platform provides real-time bus tracking, interactive route visualization, nearby bus stop discovery, destination-based search, verified official fare information, saved journeys, and AI-powered travel assistance using the Gemini API.',
-    link: 'https://github.com/AlphaBeta07/PuneBus',
+    link: 'https://punebus.onrender.com/',
     more: ['/portfolio/camassis', '/portfolio/quaddle'],
     moreImgs: ['/camassis1.png', '/quaddledemo.gif'],
 

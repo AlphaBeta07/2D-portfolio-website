@@ -20,7 +20,7 @@ export default function Header() {
           ref={roleRef}
           className='absolute left-1/2 min-w-[264px] -top-7 text-white min-[320px]:text-lg sm:text-xl md:text-2xl font-holtwood -translate-x-1/2 z-25'
         >
-          FULLSTACK DEVELOPER
+          AIML ENGINEER
         </p>
 
         {/* Name (slide-up) */}
@@ -33,7 +33,7 @@ export default function Header() {
             willChange: 'transform, opacity',
           }}
         >
-          ANISH SACHIN LANDAGE
+          ANISH LANDAGE
         </h1>
 
         {/* Footer note (fade-in) */}

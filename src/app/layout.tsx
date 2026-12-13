@@ -35,7 +35,7 @@ const vt323 = VT323({
 });
 
 export const metadata: Metadata = {
-  title: 'anish portfolio 💚',
+  title: 'Anish Portfolio ',
   description: 'Anish Portfolio - React | Next.js | Tailwind CSS',
   metadataBase: new URL('https://anishlandage.fun'),
   openGraph: {

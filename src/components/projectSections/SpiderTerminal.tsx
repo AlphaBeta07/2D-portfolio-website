@@ -92,7 +92,7 @@ export default function SpiderTerminal({ project }: { project: Project }) {
       
       {/* Back Button */}
       <Link href='/' className='absolute top-4 left-4 z-50 pixel-btn p-2 flex items-center gap-2 hover:bg-white hover:text-[#E53935]'>
-        <ArrowLeft size={16} /> <span className='hidden sm:inline'>HQ</span>
+        <ArrowLeft size={16} /> <span className='hidden sm:inline'>BACk</span>
       </Link>
 
       <div 
@@ -155,7 +155,7 @@ export default function SpiderTerminal({ project }: { project: Project }) {
                   <div>
                     <div className='flex items-center gap-3 flex-wrap'>
                       <h2 className='text-3xl sm:text-4xl text-white font-bold uppercase tracking-wide'>
-                        MISSION: {project.text}
+                        {project.text}
                       </h2>
                       {project.tagline && (
                         <span className='px-2.5 py-0.5 text-xs font-mono font-bold uppercase bg-[#F5BA13] text-[#221C18] border border-[#221C18]'>
