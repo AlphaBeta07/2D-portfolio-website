@@ -15,7 +15,6 @@
 @media (max-width: 640px) {
   html,
   body {
-    max-height: 100dvh;
     margin: 0;
     padding: 0;
     overflow-x: hidden;
