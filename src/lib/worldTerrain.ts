@@ -470,33 +470,6 @@ export function resolveWorldCollisions(x: number, z: number, playerRadius = 0.75
   return { x: nx, z: nz };
 }
 
-export type SurfaceType = 'grass' | 'dirt' | 'concrete' | 'wood' | 'stone';
-
-export function getSurfaceAt(x: number, z: number): SurfaceType {
-  // 1. Wood: Ch 06 gazebo deck, arched footbridge, Selfie Booth timber deck & cottage porches
-  if (Math.hypot(x - LANDMARK_LAYOUT.ch6Gazebo[0], z - LANDMARK_LAYOUT.ch6Gazebo[1]) < 3.6) return 'wood';
-  if (Math.hypot(x - LANDMARK_LAYOUT.ch6Bridge[0], z - LANDMARK_LAYOUT.ch6Bridge[1]) < 4.5) return 'wood';
-  if (Math.hypot(x - LANDMARK_LAYOUT.selfieBooth[0], z - LANDMARK_LAYOUT.selfieBooth[1]) < 3.2) return 'wood';
-
-  // 2. Stone: Ch 06 dais & pond boulders, Ch 01 milestone & terrace, village well, rocky hill rims
-  if (Math.hypot(x - LANDMARK_LAYOUT.ch6Phone[0], z - LANDMARK_LAYOUT.ch6Phone[1]) < 5.2) return 'stone';
-  if (Math.hypot(x - LANDMARK_LAYOUT.ch1Milestone[0], z - LANDMARK_LAYOUT.ch1Milestone[1]) < 2.8) return 'stone';
-  if (Math.hypot(x - LANDMARK_LAYOUT.villageWell[0], z - LANDMARK_LAYOUT.villageWell[1]) < 3.2) return 'stone';
-  if (getTerrainHeight(x, z) > 8.5) return 'stone';
-
-  // 3. Concrete: DKTE basketball court & parking bay, Projects Expo plaza, Experience site
-  if (Math.hypot(x - LANDMARK_LAYOUT.ch2Court[0], z - LANDMARK_LAYOUT.ch2Court[1]) < 5.8) return 'concrete';
-  if (Math.hypot(x - LANDMARK_LAYOUT.ch2Rickshaw[0], z - LANDMARK_LAYOUT.ch2Rickshaw[1]) < 3.8) return 'concrete';
-  if (Math.hypot(x - LANDMARK_LAYOUT.ch3Arch[0], z - (LANDMARK_LAYOUT.ch3Arch[1] - 4)) < 14.0) return 'concrete';
-  if (Math.hypot(x - LANDMARK_LAYOUT.ch4Kiosk2[0], z - LANDMARK_LAYOUT.ch4Kiosk2[1]) < 12.0) return 'concrete';
-
-  // 4. Dirt: Main circuit + Residential Village branch + Autumn Forest path
-  if (getRoadMask(x, z) > 0.32) return 'dirt';
-
-  // 5. Grass: Rolling meadow valley
-  return 'grass';
-}
-
 export function seededRandom(seed: number): () => number {
   let s = seed % 2147483647;
   if (s <= 0) s += 2147483646;

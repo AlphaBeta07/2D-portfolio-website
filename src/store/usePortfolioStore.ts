@@ -104,7 +104,9 @@ interface PortfolioStore {
   colourPopoverOpen: boolean;
   volumePopoverOpen: boolean;
   volume: number;
+  musicVolume: number;
   muted: boolean;
+  audioUnlocked: boolean;
   toastMessage: string | null;
   windGustCounter: number;
 
@@ -147,6 +149,9 @@ interface PortfolioStore {
   setColourPopoverOpen: (open: boolean) => void;
   setVolumePopoverOpen: (open: boolean) => void;
   setVolume: (vol: number) => void;
+  setMusicVolume: (vol: number) => void;
+  setMuted: (muted: boolean) => void;
+  setAudioUnlocked: (unlocked: boolean) => void;
   toggleMute: () => void;
 
   showToast: (msg: string) => void;
@@ -169,7 +174,7 @@ export const usePortfolioStore = create<PortfolioStore>((set, get) => ({
   loadAttempt: 0,
   assetsReady: false,
 
-  colorMode: 'bw',
+  colorMode: 'full',
   reveals: [],
   unlockedChapters: [],
   photoCount: 999,
@@ -188,10 +193,12 @@ export const usePortfolioStore = create<PortfolioStore>((set, get) => ({
   selfieBoothOpen: false,
   guestSelfie: null,
 
-  colourPopoverOpen: true,
+  colourPopoverOpen: false,
   volumePopoverOpen: false,
   volume: 55,
+  musicVolume: 25, // Always-on default soundtrack level (25%)
   muted: false,
+  audioUnlocked: false,
   toastMessage: null,
   windGustCounter: 0,
 
@@ -345,14 +352,14 @@ export const usePortfolioStore = create<PortfolioStore>((set, get) => ({
   openScrapbook: (spreadIndex) =>
     set((state) => ({
       scrapbookOpen: true,
-      scrapbookSpread: typeof spreadIndex === 'number' ? Math.max(0, Math.min(11, spreadIndex)) : state.scrapbookSpread,
+      scrapbookSpread: typeof spreadIndex === 'number' ? Math.max(0, Math.min(8, spreadIndex)) : state.scrapbookSpread,
       cameraOpen: false,
       selfieBoothOpen: false,
       volumePopoverOpen: false,
       printingPolaroid: null,
     })),
   closeScrapbook: () => set({ scrapbookOpen: false }),
-  setScrapbookSpread: (spread) => set({ scrapbookSpread: Math.max(0, Math.min(11, spread)) }),
+  setScrapbookSpread: (spread) => set({ scrapbookSpread: Math.max(0, Math.min(8, spread)) }),
   dismissPrintingPolaroid: () => set({ printingPolaroid: null }),
 
   setSelfieBoothOpen: (open) =>
@@ -365,12 +372,15 @@ export const usePortfolioStore = create<PortfolioStore>((set, get) => ({
 
   saveGuestSelfie: (dataUrl, caption, date) => {
     set({ guestSelfie: { dataUrl, caption, date } });
-    get().showToast('Polaroid selfie pinned to your scrapbook (pages 23–24)!');
+    get().showToast('Polaroid selfie pinned to your scrapbook (pages 17–18)!');
   },
 
   setColourPopoverOpen: (open) => set({ colourPopoverOpen: open }),
   setVolumePopoverOpen: (open) => set({ volumePopoverOpen: open }),
   setVolume: (vol) => set({ volume: Math.max(0, Math.min(100, vol)), muted: vol === 0 }),
+  setMusicVolume: (vol) => set({ musicVolume: Math.max(0, Math.min(100, vol)) }),
+  setMuted: (muted) => set({ muted }),
+  setAudioUnlocked: (audioUnlocked) => set({ audioUnlocked }),
   toggleMute: () => set((s) => ({ muted: !s.muted })),
 
   showToast: (msg) => {

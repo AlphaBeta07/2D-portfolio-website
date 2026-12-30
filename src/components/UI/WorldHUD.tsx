@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { BookOpen, Camera, Volume2, VolumeX, Wind, X } from 'lucide-react';
+import Link from 'next/link';
+import { BookOpen, Camera, Music, Volume2, VolumeX, Wind, X } from 'lucide-react';
 import { CHAPTERS } from '@/data/portfolioData';
 import { livePlayer, usePortfolioStore } from '@/store/usePortfolioStore';
 import { audioEngine } from '@/lib/audioEngine';
@@ -85,6 +86,8 @@ export function WorldHUD() {
   const setVolumePopoverOpen = usePortfolioStore((s) => s.setVolumePopoverOpen);
   const volume = usePortfolioStore((s) => s.volume);
   const setVolume = usePortfolioStore((s) => s.setVolume);
+  const musicVolume = usePortfolioStore((s) => s.musicVolume);
+  const setMusicVolume = usePortfolioStore((s) => s.setMusicVolume);
   const muted = usePortfolioStore((s) => s.muted);
   const toggleMute = usePortfolioStore((s) => s.toggleMute);
   const triggerWindGust = usePortfolioStore((s) => s.triggerWindGust);
@@ -94,6 +97,16 @@ export function WorldHUD() {
   const controlHintVisible = usePortfolioStore((s) => s.controlHintVisible);
 
   const waypointRef = useRef<HTMLDivElement>(null);
+  const [hudShown, setHudShown] = useState(false);
+
+  // Fade the HUD smoothly in right after the ASCII reveal completes (matches pranaybisht.com 00:05.50!)
+  useEffect(() => {
+    if (phase === 'world') {
+      const id = requestAnimationFrame(() => setHudShown(true));
+      return () => cancelAnimationFrame(id);
+    }
+    setHudShown(false);
+  }, [phase]);
 
   // Sync Web Audio volume changes
   useEffect(() => {
@@ -131,7 +144,7 @@ export function WorldHUD() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  if (phase === 'loading' || cameraOpen || scrapbookOpen || selfieBoothOpen) {
+  if (phase !== 'world' || cameraOpen || scrapbookOpen || selfieBoothOpen) {
     return null;
   }
 
@@ -139,7 +152,10 @@ export function WorldHUD() {
   const allDone = unlockedChapters.length === 6;
 
   return (
-    <div className="fixed inset-0 z-10 pointer-events-none">
+    <div
+      className="fixed inset-0 z-10 pointer-events-none transition-opacity duration-500 ease-out"
+      style={{ opacity: hudShown ? 1 : 0 }}
+    >
       {/* Projected World Red-Diamond Waypoint Badge */}
       <div
         ref={waypointRef}
@@ -228,22 +244,50 @@ export function WorldHUD() {
                 {muted || volume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               </button>
               {volumePopoverOpen && (
-                <div className="absolute right-0 mt-2.5 flex items-center gap-3 px-4 py-2.5 rounded-full bg-black/90 border border-white/50 shadow-xl">
+                <div className="absolute right-0 mt-2.5 w-60 rounded-xl bg-black/92 border border-white/50 p-3.5 shadow-xl text-white flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-[10px] uppercase tracking-wider text-neutral-300">Master</span>
+                    <button
+                      onClick={() => {
+                        audioEngine.unlockAndStartAmbience();
+                        toggleMute();
+                      }}
+                      className="font-display text-[10px] uppercase px-2.5 py-0.5 rounded-full border border-white/70 text-white hover:bg-white hover:text-black cursor-pointer"
+                    >
+                      {muted ? 'Unmute' : 'Mute'}
+                    </button>
+                  </div>
                   <input
                     type="range"
                     min={0}
                     max={100}
                     value={muted ? 0 : volume}
-                    onChange={(e) => setVolume(Number(e.target.value))}
-                    className="w-24 accent-white cursor-pointer"
-                    aria-label="Audio volume slider"
+                    onChange={(e) => {
+                      audioEngine.unlockAndStartAmbience();
+                      setVolume(Number(e.target.value));
+                    }}
+                    className="w-full accent-white cursor-pointer"
+                    aria-label="Master audio volume slider"
                   />
-                  <button
-                    onClick={toggleMute}
-                    className="font-display text-[11px] uppercase px-2.5 py-0.5 rounded-full border border-white/70 text-white hover:bg-white hover:text-black cursor-pointer"
-                  >
-                    {muted ? 'Unmute' : 'Mute'}
-                  </button>
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/15">
+                    <span className="font-display text-[10px] uppercase tracking-wider text-neutral-300 flex items-center gap-1.5">
+                      <Music className="w-3 h-3" />
+                      Music
+                    </span>
+                    <span className="font-display text-[10px] text-neutral-400 tabular-nums">{muted ? 0 : musicVolume}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={muted ? 0 : musicVolume}
+                    onChange={(e) => {
+                      audioEngine.unlockAndStartAmbience();
+                      setMusicVolume(Number(e.target.value));
+                    }}
+                    className="w-full accent-white cursor-pointer"
+                    aria-label="Background music volume slider"
+                  />
                 </div>
               )}
             </div>
@@ -293,13 +337,13 @@ export function WorldHUD() {
               )}
             </div>
 
-            {/* Simple UI — internal route rendering the complete original 2D portfolio */}
-            <a
+            {/* Simple UI — internal route preserving continuous background music across navigation */}
+            <Link
               href="/simple"
               className="ml-1 px-3.5 py-2 bg-black/75 border border-white/85 text-white font-display text-[11px] font-semibold uppercase tracking-wider hover:bg-white hover:text-black transition-colors cursor-pointer whitespace-nowrap"
             >
               Simple UI →
-            </a>
+            </Link>
           </div>
 
           {/* Bottom-left GTA Live Minimap */}
@@ -330,12 +374,12 @@ export function WorldHUD() {
           <div className="fixed top-3 left-3 right-3 flex flex-col gap-2 pointer-events-auto">
             <div className="flex items-center justify-between">
               <h1 className="world-title text-[22px]">Anish&apos;s Timeline</h1>
-              <a
+              <Link
                 href="/simple"
                 className="px-2.5 py-1.5 bg-black/80 border border-white/85 text-white font-display text-[10px] font-bold uppercase tracking-wider"
               >
                 Simple UI →
-              </a>
+              </Link>
             </div>
             <div className="bg-black/80 border border-white/55 px-3 py-1 flex items-center justify-between text-white font-display text-[11px]">
               <span className="flex items-center gap-1.5 truncate">

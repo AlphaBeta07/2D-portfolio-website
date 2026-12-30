@@ -323,12 +323,9 @@ export function CameraController() {
       return;
     }
 
-    // 2. Smooth phase transitions (intro ease-in & EVF pitch reset)
+    // 2. Smooth phase transitions (keep camera strictly locked during intro — zero zoom/snap!)
     if (prevPhaseRef.current === 'loading' && store.phase === 'revealing') {
-      introTimerRef.current = 1.4;
-      const baseZoom = size.width < 768 ? TP_ZOOM_MOBILE : TP_ZOOM_DESKTOP;
-      livePlayer.tpZoom = baseZoom + 1.5;
-      livePlayer.targetTpZoom = baseZoom;
+      introTimerRef.current = 0;
     }
     prevPhaseRef.current = store.phase;
 

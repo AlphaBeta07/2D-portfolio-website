@@ -8,6 +8,7 @@ import {
   VT323,
 } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
+import { GlobalAudioProvider } from '@/components/UI/GlobalAudioProvider';
 import './globals.css';
 
 // 3D World fonts
@@ -83,6 +84,7 @@ export default function RootLayout({
       <body
         className={`${chakraPetch.variable} ${caveat.variable} ${patrickHand.variable} ${roboto.variable} ${holtwood.variable} ${vt323.variable} antialiased`}
       >
+        <GlobalAudioProvider />
         {children}
         {process.env.VERCEL === '1' && <Analytics />}
       </body>

@@ -10,6 +10,9 @@ import { GuidingWind } from './GuidingWind';
 import { Player } from './Player';
 import { CameraController } from './CameraController';
 import { ColorRestorePass } from './ColorRestorePass';
+import { IntroController } from '@/components/IntroAnimation/IntroController';
+import { ParticleReveal } from '@/components/IntroAnimation/ParticleReveal';
+import { resetIntroState } from '@/components/IntroAnimation/TransitionManager';
 import { WindAudio } from '@/components/Environment/WindAudio';
 import { EnvironmentLighting } from '@/components/Environment/EnvironmentLighting';
 import { AnimatedGrass } from '@/components/Environment/AnimatedGrass';
@@ -55,11 +58,10 @@ function SceneReadyReporter() {
   const setLoadProgress = usePortfolioStore((s) => s.setLoadProgress);
   const setAssetsReady = usePortfolioStore((s) => s.setAssetsReady);
   const setLoadError = usePortfolioStore((s) => s.setLoadError);
-  const enterWorld = usePortfolioStore((s) => s.enterWorld);
 
   useEffect(() => {
     let mounted = true;
-    let readyTimer: ReturnType<typeof setTimeout> | null = null;
+    resetIntroState();
 
     const runInit = async () => {
       try {
@@ -110,15 +112,10 @@ function SceneReadyReporter() {
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(undefined))));
         if (!mounted) return;
 
-        // Stage 4: READY — progress hits 100%, briefly show READY TO EXPLORE (~650ms), then AUTO-ENTER!
+        // Stage 4: READY — real assets, fonts, shader & first live 3D frame verified.
+        // IntroController finishes the rising ASCII wave, holds briefly at 100%, then auto-enters!
         setAssetsReady(true);
         setLoadingStage('READY', 'READY TO EXPLORE', 100);
-
-        readyTimer = setTimeout(() => {
-          if (!mounted) return;
-          // Stage 5: ENTERING_WORLD -> triggers smooth mosaic dissolve radiating from samurai!
-          enterWorld();
-        }, 650);
       } catch {
         if (mounted) {
           setLoadError('Failed to initialize the 3D scene. Please retry.');
@@ -129,7 +126,6 @@ function SceneReadyReporter() {
     runInit();
     return () => {
       mounted = false;
-      if (readyTimer) clearTimeout(readyTimer);
     };
     // Run exactly once per loadAttempt (keyed on parent) so stage updates never cancel this effect!
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -211,6 +207,8 @@ export function World() {
           <GuidingWind />
           <Player />
           <CameraController />
+          <ParticleReveal isMobile={isMobile} />
+          <IntroController />
           <ColorRestorePass />
           <SceneReadyReporter key={loadAttempt} />
         </Canvas>

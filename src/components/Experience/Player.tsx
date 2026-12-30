@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
-  getSurfaceAt,
   getTerrainHeight,
   resolveWorldCollisions,
 } from '@/lib/worldTerrain';
@@ -29,10 +28,6 @@ export function Player() {
   const footLRef = useRef<THREE.Group>(null);
   const footRRef = useRef<THREE.Group>(null);
   const strideRef = useRef(0);
-  const stepPhaseTickRef = useRef(0);
-  const footSideRef = useRef<'left' | 'right'>('left');
-  const wasWalkingRef = useRef(false);
-  const wasGroundedRef = useRef(true);
   const nearCheckRef = useRef(0);
 
   const shadowGeo = useMemo(() => new THREE.CircleGeometry(0.82, 16), []);
@@ -60,7 +55,7 @@ export function Player() {
 
       if (store.phase === 'loading') return;
 
-      // Ensure Web Audio & preloaded footstep buffers unlock on first gameplay key gesture
+      // Ensure Web Audio unlocks on first gameplay key gesture
       audioEngine.unlockAndStartAmbience();
 
       if (code) keysPressed.add(code);
@@ -118,7 +113,6 @@ export function Player() {
       if ((code === 'KeyF' || key === 'f') && livePlayer.isGrounded && !store.cameraOpen && !store.scrapbookOpen && !store.selfieBoothOpen) {
         livePlayer.vy = 6.8;
         livePlayer.isGrounded = false;
-        audioEngine.stopFootsteps();
       }
       if (
         (code === 'KeyW' || code === 'KeyA' || code === 'KeyS' || code === 'KeyD') &&
@@ -234,26 +228,19 @@ export function Player() {
       livePlayer.velZ = THREE.MathUtils.lerp(livePlayer.velZ, 0, 1 - Math.exp(-delta * 12));
     }
 
-    // Ground clamping + jump/landing physics with surface-aware landing thud!
+    // Ground clamping + jump/landing physics (silent movement)
     const groundY = getTerrainHeight(livePlayer.x, livePlayer.z);
     if (!livePlayer.isGrounded) {
-      const prevVy = livePlayer.vy;
       livePlayer.vy -= 18.5 * delta;
       livePlayer.y += livePlayer.vy * delta;
       if (livePlayer.y <= groundY) {
         livePlayer.y = groundY;
         livePlayer.vy = 0;
         livePlayer.isGrounded = true;
-        if (!wasGroundedRef.current && !locked) {
-          audioEngine.playLanding(getSurfaceAt(livePlayer.x, livePlayer.z), Math.abs(prevVy));
-          // Prevent a duplicate walk footstep from double-firing on the exact landing frame
-          stepPhaseTickRef.current = Math.floor((strideRef.current + Math.PI / 2) / Math.PI);
-        }
       }
     } else {
       livePlayer.y = THREE.MathUtils.lerp(livePlayer.y, groundY, 1 - Math.exp(-delta * 18));
     }
-    wasGroundedRef.current = livePlayer.isGrounded;
 
     // Apply transform & procedural animation
     if (rootRef.current) {
@@ -305,24 +292,7 @@ export function Player() {
         if (upperBodyRef.current) {
           upperBodyRef.current.position.y = THREE.MathUtils.lerp(upperBodyRef.current.position.y, 0, animBlend);
         }
-
-        // Reset phase counter cleanly on start of a walk so no stale phantom step fires
-        const contactTick = Math.floor((strideRef.current + Math.PI / 2) / Math.PI);
-        if (!wasWalkingRef.current) {
-          stepPhaseTickRef.current = contactTick;
-        } else if (contactTick !== stepPhaseTickRef.current) {
-          // Exact foot-contact event! Alternate left/right foot & sample material beneath player
-          stepPhaseTickRef.current = contactTick;
-          footSideRef.current = footSideRef.current === 'left' ? 'right' : 'left';
-          const surface = getSurfaceAt(livePlayer.x, livePlayer.z);
-          audioEngine.playFootstep(isRunning, surface, footSideRef.current);
-        }
-        wasWalkingRef.current = true;
       } else if (!livePlayer.isGrounded && !locked) {
-        if (wasWalkingRef.current) {
-          audioEngine.stopFootsteps();
-          wasWalkingRef.current = false;
-        }
         const airBlend = 1 - Math.exp(-delta * 10);
         if (legLRef.current) legLRef.current.rotation.x = THREE.MathUtils.lerp(legLRef.current.rotation.x, 0.34, airBlend);
         if (legRRef.current) legRRef.current.rotation.x = THREE.MathUtils.lerp(legRRef.current.rotation.x, -0.22, airBlend);
@@ -333,11 +303,6 @@ export function Player() {
         if (armLRef.current) armLRef.current.rotation.x = THREE.MathUtils.lerp(armLRef.current.rotation.x, -0.45, airBlend);
         if (armRRef.current) armRRef.current.rotation.x = THREE.MathUtils.lerp(armRRef.current.rotation.x, -0.32, airBlend);
       } else {
-        if (wasWalkingRef.current) {
-          // Stop footsteps immediately when player stops, jumps, or opens a modal
-          audioEngine.stopFootsteps();
-          wasWalkingRef.current = false;
-        }
         const t = state.clock.elapsedTime;
         const idleBlend = 1 - Math.exp(-delta * 12);
         if (armLRef.current) armLRef.current.rotation.x = THREE.MathUtils.lerp(armLRef.current.rotation.x, 0, idleBlend);
