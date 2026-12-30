@@ -3,12 +3,14 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { CHAPTERS } from '@/data/portfolioData';
 import { livePlayer, usePortfolioStore } from '@/store/usePortfolioStore';
 import { seededRandom } from '@/lib/worldTerrain';
+import { windController } from '@/components/Environment/WindController';
+
+// Tapered Ghost-of-Tsushima guiding wind ribbons synchronized directly to the global WindController!
+// (Falling leaves & pollen motes now live in Environment/FallingLeaves & EnvironmentalParticles.)
 
 const STREAK_COUNT = 12;
-const PETAL_COUNT = 26;
 
 function makeTaperedStreakTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -34,106 +36,65 @@ function makeTaperedStreakTexture(): THREE.CanvasTexture {
 
 export function GuidingWind() {
   const streakGroup = useRef<THREE.Group>(null);
-  const petalsRef = useRef<THREE.InstancedMesh>(null);
-  const boostRef = useRef(0);
-  const lastGustRef = useRef(0);
-
   const streakTex = useMemo(() => makeTaperedStreakTexture(), []);
   useEffect(() => () => streakTex.dispose(), [streakTex]);
 
   const streaks = useMemo(() => {
     const rand = seededRandom(2026);
     return Array.from({ length: STREAK_COUNT }, () => ({
-      offsetSide: (rand() - 0.5) * 28,
-      height: 1.5 + rand() * 5.0,
-      phase: rand() * 34,
-      speed: 8 + rand() * 6,
-      length: 3.8 + rand() * 4.2,
+      offsetSide: (rand() - 0.5) * 30,
+      height: 1.6 + rand() * 4.8,
+      phase: rand() * 36,
+      speed: 7 + rand() * 5.5,
+      length: 3.6 + rand() * 4.4,
     }));
   }, []);
 
-  const petals = useMemo(() => {
-    const rand = seededRandom(707);
-    return Array.from({ length: PETAL_COUNT }, () => ({
-      ox: (rand() - 0.5) * 38,
-      oy: 1.1 + rand() * 6.0,
-      oz: (rand() - 0.5) * 38,
-      phase: rand() * Math.PI * 2,
-      speed: 2.0 + rand() * 2.2,
-      scale: 0.06 + rand() * 0.08,
-    }));
-  }, []);
-
-  const dummy = useMemo(() => new THREE.Object3D(), []);
-  const tmpDir = useMemo(() => new THREE.Vector3(), []);
-
-  useFrame((state, rawDelta) => {
-    const delta = Math.min(rawDelta, 0.05);
-    const t = state.clock.elapsedTime;
+  useFrame(() => {
     const store = usePortfolioStore.getState();
     if (store.scrapbookOpen || store.selfieBoothOpen) return;
 
-    if (store.windGustCounter !== lastGustRef.current) {
-      lastGustRef.current = store.windGustCounter;
-      boostRef.current = 1.6;
-    }
-    boostRef.current = Math.max(0, boostRef.current - delta * 0.85);
-    const speedMul = 1 + boostRef.current;
-
-    const targetCh = CHAPTERS.find((c) => c.id === store.activeChapterId) ?? CHAPTERS[0];
-    tmpDir.set(targetCh.position[0] - livePlayer.x, 0, targetCh.position[1] - livePlayer.z);
-    if (tmpDir.lengthSq() < 0.01) tmpDir.set(0, 0, -1);
-    tmpDir.normalize();
-
-    const windAngle = Math.atan2(tmpDir.x, tmpDir.z);
-    const perpX = -tmpDir.z;
-    const perpZ = tmpDir.x;
+    const t = windController.time;
+    const dx = windController.dirX;
+    const dz = windController.dirZ;
+    const windAngle = Math.atan2(dx, dz);
+    const perpX = -dz;
+    const perpZ = dx;
+    const speedMul = 0.78 + windController.strength * 0.95;
 
     if (streakGroup.current) {
       streakGroup.current.children.forEach((child, i) => {
         const s = streaks[i];
-        const progress = ((t * s.speed * speedMul + s.phase) % 38) - 16;
-        const px = livePlayer.x + tmpDir.x * progress + perpX * s.offsetSide;
-        const pz = livePlayer.z + tmpDir.z * progress + perpZ * s.offsetSide;
-        const py = livePlayer.y + s.height + Math.sin(t * 2 + s.phase) * 0.3;
+        const progress = ((t * s.speed * speedMul + s.phase) % 40) - 18;
+        const px = livePlayer.x + dx * progress + perpX * s.offsetSide;
+        const pz = livePlayer.z + dz * progress + perpZ * s.offsetSide;
+        const py = livePlayer.y + s.height + Math.sin(t * 2 + s.phase) * 0.32;
         child.position.set(px, py, pz);
         child.rotation.set(0, windAngle + Math.PI / 2, 0);
-        const fade = Math.sin(Math.max(0, Math.min(1, (progress + 16) / 38)) * Math.PI);
-        child.scale.set(s.length * (0.7 + fade * 0.55) * (1 + boostRef.current * 0.35), 0.14, 1);
+        const fade = Math.sin(Math.max(0, Math.min(1, (progress + 18) / 40)) * Math.PI);
+        child.scale.set(
+          s.length * (0.65 + fade * 0.55) * (0.9 + windController.gust * 0.6),
+          0.12 + windController.gust * 0.05,
+          1
+        );
       });
-    }
-
-    if (petalsRef.current) {
-      for (let i = 0; i < PETAL_COUNT; i++) {
-        const p = petals[i];
-        const drift = ((t * p.speed * speedMul + p.phase * 4) % 34) - 17;
-        const x = livePlayer.x + p.ox + tmpDir.x * drift;
-        const z = livePlayer.z + p.oz + tmpDir.z * drift;
-        const y = livePlayer.y + 0.9 + ((p.oy + Math.sin(t * 1.6 + p.phase) * 0.8 + 7) % 6.2);
-        dummy.position.set(x, y, z);
-        dummy.rotation.set(t * 1.5 + p.phase, t * 1.9 + p.phase, t * 0.8);
-        dummy.scale.set(p.scale * 1.4, p.scale * 0.75, 0.02);
-        dummy.updateMatrix();
-        petalsRef.current.setMatrixAt(i, dummy.matrix);
-      }
-      petalsRef.current.instanceMatrix.needsUpdate = true;
     }
   });
 
   return (
-    <group>
-      <group ref={streakGroup}>
-        {streaks.map((_, i) => (
-          <mesh key={i}>
-            <planeGeometry args={[1, 1]} />
-            <meshBasicMaterial map={streakTex} transparent opacity={0.34} side={THREE.DoubleSide} depthWrite={false} />
-          </mesh>
-        ))}
-      </group>
-      <instancedMesh ref={petalsRef} args={[undefined, undefined, PETAL_COUNT]}>
-        <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial color="#fff8f8" side={THREE.DoubleSide} transparent opacity={0.62} />
-      </instancedMesh>
+    <group ref={streakGroup}>
+      {streaks.map((_, i) => (
+        <mesh key={i}>
+          <planeGeometry args={[1, 1]} />
+          <meshBasicMaterial
+            map={streakTex}
+            transparent
+            opacity={0.34}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
     </group>
   );
 }

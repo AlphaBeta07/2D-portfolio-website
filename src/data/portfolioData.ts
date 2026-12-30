@@ -68,7 +68,6 @@ export const PROFILE = {
   college: "DKTE Society's Textile & Engineering Institute",
   degree: 'B.Tech in Artificial Intelligence and Machine Learning',
   eduPeriod: 'Aug 2023 – Present',
-  cgpa: '7.3 / 10',
   summary:
     'I am an Artificial Intelligence and Machine Learning engineering student with hands-on experience developing full-stack applications, computer vision utilities, generative AI assistants, and interactive 3D web experiences. I enjoy turning complex ideas into fast, tactile, real-world software.',
   interests: [
@@ -84,7 +83,7 @@ export const PROFILE = {
   altPortrait: '/anishmain.png',
 };
 
-export const SELFIE_BOOTH_POS: [number, number] = [-10.5, 4];
+export const SELFIE_BOOTH_POS: [number, number] = [-11.6, 4.4];
 
 export const CHAPTERS: ChapterMeta[] = [
   {

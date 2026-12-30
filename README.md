@@ -8,7 +8,7 @@ Built on top of the existing Next.js 15 / React 19 / TypeScript / Tailwind CSS v
 
 ## Key Features
 
-- **ASCII Density Loading Screen & Mosaic Dissolve:** Full-screen procedural valley ASCII density map synced to staged asset/font loading, with an `ENTER WORLD →` button that unlocks Web Audio and dissolves into the 3D scene via a custom GLSL square mosaic shader radiating from the character.
+- **ASCII Density Loading Screen & Auto-Entry Mosaic Dissolve:** Full-screen high-density procedural valley ASCII map with floating assembly glyphs synced to staged real-asset loading (`INITIALIZING` → `LOADING_ASSETS` → `PREPARING_SCENE` → `READY` → `ENTERING_WORLD` → `WORLD_ACTIVE`), bottom-left monospace progress bar (`LOADING ANISH'S TIMELINE [###...] XX%`), brief `READY TO EXPLORE` confirmation, and **automatic entry at 100%** (zero button click required) dissolving straight into the 3D world via a GLSL square mosaic shader.
 - **Kurosawa Monochrome → Localized Colour Restoration:** Depth-reconstructed world-space GLSL post-processing (`ColorRestorePass.tsx`) renders the valley in sunlit high-contrast black-and-white (`sRGB`-accurate) and permanently paints organic radial splashes of full colour wherever you photograph — synced live to the GTA-style minimap. Toggle global colour anytime with `V` or the rainbow Colour wheel.
 - **Six Handcrafted Toon-Outlined Chapter Dioramas:**
   1. **Chapter 01 — Introduction** (`Ichalkaranji`, Sahyadri peak, `0 km` Indian milestone, cottage, prayer flags, spotted cow)
@@ -20,7 +20,7 @@ Built on top of the existing Next.js 15 / React 19 / TypeScript / Tailwind CSS v
 - **Sony A7C II EVF Camera Viewfinder (`SPACE` / `C`):** 3:2 optical frame with corner brackets, rule-of-thirds, scrolling compass tape, live raycast distance, `24–105mm` vertical focal-length slider, autofocus lock (`#7dff8a`), shutter flash, decremented frame counter (`999`), real full-colour WebGL snapshot capture, and Polaroid printer animation.
 - **24-Page Dot-Grid Craft Scrapbook (`B`):** 12 spreads covering Cover/Contents, all 6 chapters (including all 8 projects, internships, campus leadership, achievements, interactive filterable skills matrix, contact & resume PDF download), and your captured Camera Roll + Guest Selfie gallery. Includes hold-`Enter`-to-unlock-all shortcut, page-turn audio, and touch swipe.
 - **Polaroid Selfie Booth (`E` near booth or from Scrapbook):** Requests webcam permission only on explicit click, plus `Choose a photo` upload and `World Postcard` fallback. Customize frame colors, stickers, and handwritten captions; export high-res PNG or pin straight into the scrapbook.
-- **Guiding Wind & GTA Minimap:** Sweeping tapered white wind streaks lead you toward the next unphotographed chapter (`G` triggers a gust).
+- **Guiding Wind & Living Environment (`Environment/`):** Centralized `WindController.ts` drives GPU-instanced curved meadow grass (`AnimatedGrass.tsx`, player proximity parting & distance fade), multi-cluster valley trees + hierarchical pines + twin cherry arch (`AnimatedTrees.tsx`, fused trunk/canopy wind sway), swaying bushes & wildflowers (`AnimatedBushes.tsx`), fluttering multi-shape falling leaves (`FallingLeaves.tsx`), sunlit pollen/dust motes (`EnvironmentalParticles.tsx`), tapered Guiding Wind streaks (`GuidingWind.tsx`), stylized lighting & dynamic chapter fog (`EnvironmentLighting.tsx`), and synchronized wind/foliage-rustle Web Audio (`WindAudio.tsx`). Trigger gusts anytime with `G`.
 - **Simple UI (`/simple`):** Full internal route rendering the **complete original 2D portfolio** from `AlphaBeta07/2D-portfolio-website` (`HeroSection`, `AboutSection`, `ExperienceSection`, `PortfolioSection`, `ContactsSection`, `LenisWrapper`, `FlowerLoader`, `PageTransition`, `CustomCursor`, and `/portfolio/[slug]` project pages) with isolated CSS — zero iframe, zero external redirect, plus a `3D World →` switcher back to `/world`.
 - **Procedural Web Audio Engine:** Ambient valley wind, pentatonic pad chords, **preloaded Minecraft-style 5-material footsteps** (`grass`, `dirt`, `concrete`, `wood`, `stone` × 4 variations each, stereo-panned L/R alternating, foot-contact phase-synced, jump-landing thuds, zero overlap/latency), camera shutter, Polaroid print whir, page turns, and chapter-unlock chimes — zero external audio 404s.
 - **Mobile Responsive:** Dedicated touch thumbstick, vertical tool stack, shutter button, and compact minimap layout.
@@ -52,17 +52,21 @@ Built on top of the existing Next.js 15 / React 19 / TypeScript / Tailwind CSS v
 ```text
 src/
 ├── app/
-│   ├── globals.css          # Theme tokens, film-strip, dot-grid paper, EVF slider
+│   ├── globals.css          # Shared font tokens & base reset
 │   ├── icon.svg             # App favicon
-│   ├── layout.tsx           # Chakra Petch, Caveat, Patrick Hand fonts + SEO
-│   └── page.tsx             # Unifies 3D World + HUD + EVF + Scrapbook + Booth
+│   ├── layout.tsx           # Root fonts + SEO + BodyMode isolation
+│   ├── (world)/             # / and /world — isolated 3D experience + world.css
+│   └── (simple)/            # /simple and /portfolio/[slug] — original 2D portfolio + simple.css
 ├── components/
 │   ├── Camera/              # CameraViewfinder.tsx (EVF + Polaroid print), SelfieBooth.tsx
+│   ├── Environment/         # WindController.ts, WindAudio.tsx, EnvironmentLighting.tsx,
+│   │                        # AnimatedGrass.tsx, AnimatedTrees.tsx, AnimatedBushes.tsx,
+│   │                        # FallingLeaves.tsx, EnvironmentalParticles.tsx
 │   ├── Experience/          # World.tsx, ColorRestorePass.tsx, TerrainAndFoliage.tsx,
 │   │                        # ChapterDioramas.tsx, Player.tsx, CameraController.tsx,
 │   │                        # GuidingWind.tsx, InkMesh.tsx
 │   ├── Scrapbook/           # Scrapbook.tsx (24-page interactive craft notebook)
-│   └── UI/                  # LoadingScreen.tsx, WorldHUD.tsx, Minimap.tsx
+│   └── UI/                  # LoadingScreen.tsx, WorldHUD.tsx, Minimap.tsx, BodyMode.tsx
 ├── data/
 │   └── portfolioData.ts     # All authentic profile, project, experience & chapter data
 ├── lib/

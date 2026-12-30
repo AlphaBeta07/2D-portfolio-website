@@ -251,6 +251,7 @@ export function ColorRestorePass() {
     postMaterial.uniforms.uMosaic.value = mosaicRef.current;
     postMaterial.uniforms.uTime.value = performance.now() * 0.001;
     postMaterial.uniforms.uRevealCount.value = count;
+    livePlayer.sceneReadyFlags.shaderCompiled = true;
 
     if (livePlayer.captureRequest) {
       const cb = livePlayer.captureRequest;
@@ -284,6 +285,10 @@ export function ColorRestorePass() {
 
     gl.setRenderTarget(null);
     gl.render(postScene, postCamera);
+
+    if (!livePlayer.sceneReadyFlags.firstFrameRendered) {
+      livePlayer.sceneReadyFlags.firstFrameRendered = true;
+    }
   }, 1);
 
   return null;

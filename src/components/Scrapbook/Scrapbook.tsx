@@ -421,9 +421,7 @@ export function Scrapbook() {
                       {PROFILE.college}
                     </h4>
                     <p className="font-note text-sm text-neutral-700 mt-1">{PROFILE.degree}</p>
-                    <div className="inline-block mt-2 px-2.5 py-0.5 bg-[#fef08a] border border-[#111] font-display text-xs font-bold">
-                      CGPA: {PROFILE.cgpa}
-                    </div>
+                    
                   </div>
                   <p className="font-note text-sm text-neutral-700 leading-relaxed">
                     <b>Goal:</b> {PROFILE.goals}

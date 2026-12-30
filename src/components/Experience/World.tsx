@@ -2,13 +2,21 @@
 
 import React, { Component, useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { usePortfolioStore } from '@/store/usePortfolioStore';
+import { livePlayer, usePortfolioStore } from '@/store/usePortfolioStore';
+import { audioEngine } from '@/lib/audioEngine';
 import { TerrainAndFoliage } from './TerrainAndFoliage';
 import { ChapterDioramas } from './ChapterDioramas';
 import { GuidingWind } from './GuidingWind';
 import { Player } from './Player';
 import { CameraController } from './CameraController';
 import { ColorRestorePass } from './ColorRestorePass';
+import { WindAudio } from '@/components/Environment/WindAudio';
+import { EnvironmentLighting } from '@/components/Environment/EnvironmentLighting';
+import { AnimatedGrass } from '@/components/Environment/AnimatedGrass';
+import { AnimatedTrees } from '@/components/Environment/AnimatedTrees';
+import { AnimatedBushes } from '@/components/Environment/AnimatedBushes';
+import { FallingLeaves } from '@/components/Environment/FallingLeaves';
+import { EnvironmentalParticles } from '@/components/Environment/EnvironmentalParticles';
 
 interface ErrorState {
   hasError: boolean;
@@ -41,59 +49,108 @@ class WebGLErrorBoundary extends Component<{ children: React.ReactNode }, ErrorS
 }
 
 function SceneReadyReporter() {
+  const setLoadingStage = usePortfolioStore((s) => s.setLoadingStage);
   const setLoadProgress = usePortfolioStore((s) => s.setLoadProgress);
   const setAssetsReady = usePortfolioStore((s) => s.setAssetsReady);
+  const setLoadError = usePortfolioStore((s) => s.setLoadError);
+  const enterWorld = usePortfolioStore((s) => s.enterWorld);
 
   useEffect(() => {
     let mounted = true;
-    // Honest staged loading progression tracking real initialization work
-    const runPreload = async () => {
-      setLoadProgress(22, 'SCULPTING VALLEY HEIGHTMAP');
-      await new Promise((r) => setTimeout(r, 120));
-      if (!mounted) return;
+    let readyTimer: ReturnType<typeof setTimeout> | null = null;
 
-      setLoadProgress(48, 'PLACING SIX CHAPTER DIORAMAS');
-      await new Promise((r) => setTimeout(r, 140));
-      if (!mounted) return;
+    const runInit = async () => {
+      try {
+        // Stage 1: INITIALIZING (verify store, WebGL & terrain/collider modules)
+        setLoadingStage('INITIALIZING', 'INITIALIZING', 8);
+        await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+        if (!mounted) return;
+        livePlayer.sceneReadyFlags.terrainReady = true;
+        livePlayer.sceneReadyFlags.playerReady = true;
+        livePlayer.sceneReadyFlags.cameraReady = true;
 
-      // Preload core portfolio images that appear on billboards & scrapbook
-      const urls = ['/threadcountymain.png', '/punebus1.png', '/camassis1.png', '/anishmain.png'];
-      let loaded = 0;
-      await Promise.all(
-        urls.map(
-          (u) =>
-            new Promise<void>((resolve) => {
-              const img = new Image();
-              img.onload = () => {
-                loaded++;
-                if (mounted) {
-                  setLoadProgress(50 + Math.round((loaded / urls.length) * 38), 'PRELOADING PROJECT TEXTURES');
-                }
-                resolve();
-              };
-              img.onerror = () => resolve();
-              img.src = u;
-            })
-        )
-      );
-      if (!mounted) return;
+        // Stage 2: LOADING_ASSETS (real image texture preloading)
+        setLoadingStage('LOADING_ASSETS', 'LOADING ASSETS', 16);
+        const essentialUrls = ['/threadcountymain.png', '/punebus1.png', '/camassis1.png', '/notespathvmain.png', '/profile.jpg'];
+        let loaded = 0;
+        let failedCount = 0;
+        await Promise.all(
+          essentialUrls.map(
+            (u) =>
+              new Promise<void>((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                  loaded++;
+                  if (mounted) {
+                    setLoadProgress(16 + Math.round((loaded / essentialUrls.length) * 52), 'LOADING ASSETS');
+                  }
+                  resolve();
+                };
+                img.onerror = () => {
+                  loaded++;
+                  failedCount++;
+                  if (mounted) {
+                    setLoadProgress(16 + Math.round((loaded / essentialUrls.length) * 52), 'LOADING ASSETS');
+                  }
+                  resolve();
+                };
+                img.src = u;
+              })
+          )
+        );
+        if (!mounted) return;
+        if (failedCount === essentialUrls.length) {
+          setLoadError('Essential visual assets failed to load. Please check your connection and retry.');
+          return;
+        }
 
-      setLoadProgress(92, 'COMPILING COLOUR RESTORATION SHADER');
-      if (typeof document !== 'undefined' && document.fonts) {
-        await document.fonts.ready.catch(() => undefined);
+        // Stage 3: PREPARING_SCENE (fonts + shader compilation + wait for FIRST valid WebGL world frame!)
+        setLoadingStage('PREPARING_SCENE', 'PREPARING SCENE', 76);
+        if (typeof document !== 'undefined' && document.fonts) {
+          await document.fonts.ready.catch(() => undefined);
+        }
+        if (!mounted) return;
+        setLoadProgress(88, 'PREPARING SCENE');
+
+        // Wait until ColorRestorePass confirms shader compiled AND at least 1 real world frame rendered
+        const waitStart = performance.now();
+        while (mounted && !livePlayer.sceneReadyFlags.firstFrameRendered) {
+          if (performance.now() - waitStart > 12000) {
+            setLoadError('3D scene initialization timed out. Retry to reinitialize WebGL.');
+            return;
+          }
+          await new Promise((r) => setTimeout(r, 40));
+        }
+        if (!mounted) return;
+
+        // Guarantee one additional compositor paint frame behind the overlay before revealing
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(undefined))));
+        if (!mounted) return;
+
+        // Stage 4: READY — progress hits 100%, briefly show READY TO EXPLORE (~650ms), then AUTO-ENTER!
+        setAssetsReady(true);
+        setLoadingStage('READY', 'READY TO EXPLORE', 100);
+
+        readyTimer = setTimeout(() => {
+          if (!mounted) return;
+          // Stage 5: ENTERING_WORLD -> triggers smooth mosaic dissolve radiating from samurai!
+          enterWorld();
+        }, 650);
+      } catch {
+        if (mounted) {
+          setLoadError('Failed to initialize the 3D scene. Please retry.');
+        }
       }
-      await new Promise((r) => setTimeout(r, 160));
-      if (!mounted) return;
-
-      setAssetsReady(true);
-      setLoadProgress(100, 'READY TO EXPLORE');
     };
 
-    runPreload();
+    runInit();
     return () => {
       mounted = false;
+      if (readyTimer) clearTimeout(readyTimer);
     };
-  }, [setLoadProgress, setAssetsReady]);
+    // Run exactly once per loadAttempt (keyed on parent) so stage updates never cancel this effect!
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return null;
 }
@@ -102,6 +159,7 @@ export function World() {
   const [isMobile, setIsMobile] = useState(false);
   const [contextLost, setContextLost] = useState(false);
   const setIsTouchDevice = usePortfolioStore((s) => s.setIsTouchDevice);
+  const loadAttempt = usePortfolioStore((s) => s.loadAttempt);
 
   useEffect(() => {
     const mobile = window.innerWidth < 768 || 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -113,7 +171,15 @@ export function World() {
       setIsTouchDevice(m);
     };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    // Since there is no Enter World button, unlock ambient audio cleanly on first real pointer gesture
+    const onFirstPointer = () => {
+      audioEngine.unlockAndStartAmbience();
+    };
+    window.addEventListener('pointerdown', onFirstPointer, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('pointerdown', onFirstPointer);
+    };
   }, [setIsTouchDevice]);
 
   if (contextLost) {
@@ -149,36 +215,21 @@ export function World() {
             });
           }}
         >
-          <color attach="background" args={['#0d182b']} />
-          <fog attach="fog" args={['#2b3b54', 58, 178]} />
-
-          {/* Clean cel-diorama three-point lighting */}
-          <ambientLight intensity={1.1} color="#ffffff" />
-          <hemisphereLight args={['#c8dff8', '#4c6d32', 0.95]} />
-          <directionalLight
-            position={[38, 62, 44]}
-            intensity={1.65}
-            color="#fff7e6"
-            castShadow
-            shadow-mapSize-width={isMobile ? 512 : 1024}
-            shadow-mapSize-height={isMobile ? 512 : 1024}
-            shadow-camera-left={-65}
-            shadow-camera-right={65}
-            shadow-camera-top={65}
-            shadow-camera-bottom={-65}
-            shadow-camera-near={5}
-            shadow-camera-far={165}
-            shadow-bias={-0.0008}
-          />
-          <directionalLight position={[-35, 22, -45]} intensity={0.45} color="#93c5fd" />
+          <EnvironmentLighting isMobile={isMobile} />
+          <WindAudio />
 
           <TerrainAndFoliage isMobile={isMobile} />
+          <AnimatedGrass isMobile={isMobile} />
+          <AnimatedBushes isMobile={isMobile} />
+          <AnimatedTrees isMobile={isMobile} />
+          <FallingLeaves isMobile={isMobile} />
+          <EnvironmentalParticles isMobile={isMobile} />
           <ChapterDioramas />
           <GuidingWind />
           <Player />
           <CameraController />
           <ColorRestorePass />
-          <SceneReadyReporter />
+          <SceneReadyReporter key={loadAttempt} />
         </Canvas>
       </div>
     </WebGLErrorBoundary>

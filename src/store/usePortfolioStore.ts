@@ -20,6 +20,15 @@ export interface CapturedPhoto {
 
 export type AppPhase = 'loading' | 'revealing' | 'world';
 
+export type LoadingStage =
+  | 'INITIALIZING'
+  | 'LOADING_ASSETS'
+  | 'PREPARING_SCENE'
+  | 'READY'
+  | 'ENTERING_WORLD'
+  | 'WORLD_ACTIVE'
+  | 'ERROR';
+
 // Mutable high-frequency state read inside R3F useFrame without triggering React rerenders!
 // Strict behind-the-back adventure camera:
 // - Character orientation (yaw / targetYaw) ALWAYS drives the trailing camera position.
@@ -51,6 +60,14 @@ export const livePlayer = {
   mobileJoyY: 0,
   teleportTarget: null as { x: number; z: number; yaw: number } | null,
   captureRequest: null as ((dataUrl: string) => void) | null,
+  // Real readiness flags verified before auto-entering the 3D world!
+  sceneReadyFlags: {
+    terrainReady: false,
+    playerReady: false,
+    cameraReady: false,
+    shaderCompiled: false,
+    firstFrameRendered: false,
+  },
   waypoint: { x: 0, y: 0, visible: false, dist: 0, num: '01' },
 };
 
@@ -58,8 +75,11 @@ let revealIdCounter = 1;
 
 interface PortfolioStore {
   phase: AppPhase;
+  loadingStage: LoadingStage;
   loadProgress: number;
   loadLabel: string;
+  loadError: string | null;
+  loadAttempt: number;
   assetsReady: boolean;
 
   colorMode: 'bw' | 'full';
@@ -95,8 +115,11 @@ interface PortfolioStore {
   controlHintVisible: boolean;
 
   setLoadProgress: (progress: number, label: string) => void;
+  setLoadingStage: (stage: LoadingStage, label?: string, progress?: number) => void;
+  setLoadError: (error: string | null) => void;
   setAssetsReady: (ready: boolean) => void;
   enterWorld: () => void;
+  retryLoading: () => void;
   setPhase: (phase: AppPhase) => void;
 
   toggleColorMode: () => void;
@@ -139,8 +162,11 @@ let flashTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const usePortfolioStore = create<PortfolioStore>((set, get) => ({
   phase: 'loading',
-  loadProgress: 5,
-  loadLabel: 'INITIALIZING WORLD ENGINE',
+  loadingStage: 'INITIALIZING',
+  loadProgress: 4,
+  loadLabel: 'INITIALIZING',
+  loadError: null,
+  loadAttempt: 0,
   assetsReady: false,
 
   colorMode: 'bw',
@@ -177,9 +203,50 @@ export const usePortfolioStore = create<PortfolioStore>((set, get) => ({
 
   setLoadProgress: (progress, label) =>
     set({ loadProgress: Math.max(0, Math.min(100, Math.round(progress))), loadLabel: label }),
-  setAssetsReady: (ready) => set({ assetsReady: ready, loadProgress: ready ? 100 : get().loadProgress }),
-  enterWorld: () => set({ phase: 'revealing' }),
-  setPhase: (phase) => set({ phase }),
+  setLoadingStage: (stage, label, progress) =>
+    set((s) => ({
+      loadingStage: stage,
+      loadLabel: label ?? stage.replace('_', ' '),
+      loadProgress: typeof progress === 'number' ? Math.max(0, Math.min(100, Math.round(progress))) : s.loadProgress,
+      phase:
+        stage === 'ENTERING_WORLD'
+          ? 'revealing'
+          : stage === 'WORLD_ACTIVE'
+            ? 'world'
+            : 'loading',
+    })),
+  setLoadError: (error) =>
+    set({
+      loadError: error,
+      loadingStage: error ? 'ERROR' : 'INITIALIZING',
+      loadLabel: error ? 'LOAD ERROR' : 'INITIALIZING',
+    }),
+  setAssetsReady: (ready) =>
+    set({
+      assetsReady: ready,
+      loadProgress: ready ? 100 : get().loadProgress,
+      loadingStage: ready ? 'READY' : get().loadingStage,
+      loadLabel: ready ? 'READY TO EXPLORE' : get().loadLabel,
+    }),
+  enterWorld: () => set({ phase: 'revealing', loadingStage: 'ENTERING_WORLD', loadLabel: 'ENTERING WORLD' }),
+  retryLoading: () => {
+    livePlayer.sceneReadyFlags.firstFrameRendered = false;
+    livePlayer.sceneReadyFlags.shaderCompiled = false;
+    set((s) => ({
+      phase: 'loading',
+      loadingStage: 'INITIALIZING',
+      loadProgress: 4,
+      loadLabel: 'INITIALIZING',
+      loadError: null,
+      loadAttempt: s.loadAttempt + 1,
+      assetsReady: false,
+    }));
+  },
+  setPhase: (phase) =>
+    set({
+      phase,
+      loadingStage: phase === 'world' ? 'WORLD_ACTIVE' : phase === 'revealing' ? 'ENTERING_WORLD' : get().loadingStage,
+    }),
 
   toggleColorMode: () => {
     const next = get().colorMode === 'bw' ? 'full' : 'bw';

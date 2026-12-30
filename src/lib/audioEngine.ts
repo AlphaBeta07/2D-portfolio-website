@@ -15,6 +15,8 @@ class SoundEngine {
   private windNode: AudioBufferSourceNode | null = null;
   private windFilter: BiquadFilterNode | null = null;
   private windGain: GainNode | null = null;
+  private rustleFilter: BiquadFilterNode | null = null;
+  private rustleGain: GainNode | null = null;
   private padTimer: ReturnType<typeof setInterval> | null = null;
   private started = false;
   private volume = 0.55;
@@ -192,6 +194,20 @@ class SoundEngine {
     this.windNode.connect(this.windFilter);
     this.windFilter.connect(this.windGain);
     this.windGain.connect(this.masterGain);
+
+    // Subtle high-band foliage / leaf rustle layer synchronized to WindController gusts!
+    this.rustleFilter = ctx.createBiquadFilter();
+    this.rustleFilter.type = 'bandpass';
+    this.rustleFilter.frequency.value = 1850;
+    this.rustleFilter.Q.value = 1.1;
+
+    this.rustleGain = ctx.createGain();
+    this.rustleGain.gain.value = 0.014;
+
+    this.windNode.connect(this.rustleFilter);
+    this.rustleFilter.connect(this.rustleGain);
+    this.rustleGain.connect(this.masterGain);
+
     this.windNode.start();
 
     // Soft pentatonic ambient plucked chords every ~6 seconds
@@ -455,6 +471,23 @@ class SoundEngine {
     bp.connect(g);
     g.connect(this.masterGain);
     src.start(now);
+  }
+
+  public updateWindAmbience(strength: number, gust: number) {
+    const ctx = this.ctx;
+    if (!ctx || this.muted || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const norm = Math.max(0, Math.min(1.5, strength));
+    const g = Math.max(0, Math.min(1, gust));
+    if (this.windFilter && this.windGain) {
+      this.windFilter.frequency.setTargetAtTime(280 + norm * 220 + g * 320, now, 0.25);
+      // Kept gentle beneath footsteps & shutter SFX!
+      this.windGain.gain.setTargetAtTime(0.055 + norm * 0.032 + g * 0.075, now, 0.25);
+    }
+    if (this.rustleFilter && this.rustleGain) {
+      this.rustleFilter.frequency.setTargetAtTime(1600 + g * 1100, now, 0.25);
+      this.rustleGain.gain.setTargetAtTime(0.008 + g * 0.036, now, 0.25);
+    }
   }
 
   public playWindGust() {

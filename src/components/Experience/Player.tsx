@@ -18,10 +18,16 @@ const keysPressed = new Set<string>();
 export function Player() {
   const rootRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
+  const hipsRef = useRef<THREE.Group>(null);
+  const upperBodyRef = useRef<THREE.Group>(null);
   const armLRef = useRef<THREE.Group>(null);
   const armRRef = useRef<THREE.Group>(null);
   const legLRef = useRef<THREE.Group>(null);
   const legRRef = useRef<THREE.Group>(null);
+  const kneeLRef = useRef<THREE.Group>(null);
+  const kneeRRef = useRef<THREE.Group>(null);
+  const footLRef = useRef<THREE.Group>(null);
+  const footRRef = useRef<THREE.Group>(null);
   const strideRef = useRef(0);
   const stepPhaseTickRef = useRef(0);
   const footSideRef = useRef<'left' | 'right'>('left');
@@ -260,28 +266,51 @@ export function Player() {
       bodyRef.current.visible = !store.cameraOpen;
       const activelyWalking = !locked && livePlayer.speed > 0.35;
 
-      if (activelyWalking) {
+      if (activelyWalking && livePlayer.isGrounded) {
         // Minecraft-style rhythmic stride frequency matched to walk / backward / run!
         const freq = isRunning ? 12.6 : livePlayer.walkDir < 0 ? 6.2 : store.cameraOpen ? 6.4 : 8.4;
         strideRef.current += delta * freq * livePlayer.walkDir;
 
         const swing = Math.sin(strideRef.current);
-        const amp = isRunning ? 0.65 : livePlayer.walkDir < 0 ? 0.32 : 0.44;
+        const cosS = Math.cos(strideRef.current);
+        const amp = isRunning ? 0.68 : livePlayer.walkDir < 0 ? 0.34 : 0.48;
+        const kneeAmp = isRunning ? 0.92 : livePlayer.walkDir < 0 ? 0.38 : 0.62;
 
-        if (armLRef.current) armLRef.current.rotation.x = swing * amp;
-        if (armRRef.current) armRRef.current.rotation.x = -swing * amp;
-        if (legLRef.current) legLRef.current.rotation.x = -swing * amp * 0.75;
-        if (legRRef.current) legRRef.current.rotation.x = swing * amp * 0.75;
+        // Forward is -Z, so +rotation.x swings leg FORWARD (-Z) and -rotation.x bends knee BACKWARD (+Z)!
+        const lHip = swing * amp;
+        const rHip = -swing * amp;
+        const lKnee = -Math.max(0, cosS) * kneeAmp;
+        const rKnee = -Math.max(0, -cosS) * kneeAmp;
+
+        const animBlend = 1 - Math.exp(-delta * 16);
+        if (legLRef.current) legLRef.current.rotation.x = THREE.MathUtils.lerp(legLRef.current.rotation.x, lHip, animBlend);
+        if (legRRef.current) legRRef.current.rotation.x = THREE.MathUtils.lerp(legRRef.current.rotation.x, rHip, animBlend);
+        if (kneeLRef.current) kneeLRef.current.rotation.x = THREE.MathUtils.lerp(kneeLRef.current.rotation.x, lKnee, animBlend);
+        if (kneeRRef.current) kneeRRef.current.rotation.x = THREE.MathUtils.lerp(kneeRRef.current.rotation.x, rKnee, animBlend);
+        if (footLRef.current) footLRef.current.rotation.x = THREE.MathUtils.lerp(footLRef.current.rotation.x, -(lHip * 0.28 + lKnee * 0.38), animBlend);
+        if (footRRef.current) footRRef.current.rotation.x = THREE.MathUtils.lerp(footRRef.current.rotation.x, -(rHip * 0.28 + rKnee * 0.38), animBlend);
+
+        // Counter-swinging arms & subtle pelvic yaw twist
+        if (armLRef.current) armLRef.current.rotation.x = THREE.MathUtils.lerp(armLRef.current.rotation.x, -swing * amp * 0.85, animBlend);
+        if (armRRef.current) armRRef.current.rotation.x = THREE.MathUtils.lerp(armRRef.current.rotation.x, swing * amp * 0.85, animBlend);
+        if (hipsRef.current) hipsRef.current.rotation.y = THREE.MathUtils.lerp(hipsRef.current.rotation.y, -swing * (isRunning ? 0.08 : 0.048), animBlend);
 
         // Body reaches LOWEST bounce (y=0) right at full foot-plant contact (cos = 0 -> stride = π/2, 3π/2...)
-        bodyRef.current.position.y = Math.abs(Math.cos(strideRef.current)) * (isRunning ? 0.14 : 0.085);
-        bodyRef.current.rotation.x = isRunning ? 0.12 : livePlayer.walkDir < 0 ? -0.04 : 0.04;
+        bodyRef.current.position.y = Math.abs(cosS) * (isRunning ? 0.11 : 0.055);
+        bodyRef.current.rotation.x = THREE.MathUtils.lerp(
+          bodyRef.current.rotation.x,
+          isRunning ? 0.11 : livePlayer.walkDir < 0 ? -0.04 : 0.04,
+          animBlend
+        );
+        if (upperBodyRef.current) {
+          upperBodyRef.current.position.y = THREE.MathUtils.lerp(upperBodyRef.current.position.y, 0, animBlend);
+        }
 
         // Reset phase counter cleanly on start of a walk so no stale phantom step fires
         const contactTick = Math.floor((strideRef.current + Math.PI / 2) / Math.PI);
         if (!wasWalkingRef.current) {
           stepPhaseTickRef.current = contactTick;
-        } else if (contactTick !== stepPhaseTickRef.current && livePlayer.isGrounded) {
+        } else if (contactTick !== stepPhaseTickRef.current) {
           // Exact foot-contact event! Alternate left/right foot & sample material beneath player
           stepPhaseTickRef.current = contactTick;
           footSideRef.current = footSideRef.current === 'left' ? 'right' : 'left';
@@ -289,6 +318,20 @@ export function Player() {
           audioEngine.playFootstep(isRunning, surface, footSideRef.current);
         }
         wasWalkingRef.current = true;
+      } else if (!livePlayer.isGrounded && !locked) {
+        if (wasWalkingRef.current) {
+          audioEngine.stopFootsteps();
+          wasWalkingRef.current = false;
+        }
+        const airBlend = 1 - Math.exp(-delta * 10);
+        if (legLRef.current) legLRef.current.rotation.x = THREE.MathUtils.lerp(legLRef.current.rotation.x, 0.34, airBlend);
+        if (legRRef.current) legRRef.current.rotation.x = THREE.MathUtils.lerp(legRRef.current.rotation.x, -0.22, airBlend);
+        if (kneeLRef.current) kneeLRef.current.rotation.x = THREE.MathUtils.lerp(kneeLRef.current.rotation.x, -0.58, airBlend);
+        if (kneeRRef.current) kneeRRef.current.rotation.x = THREE.MathUtils.lerp(kneeRRef.current.rotation.x, -0.45, airBlend);
+        if (footLRef.current) footLRef.current.rotation.x = THREE.MathUtils.lerp(footLRef.current.rotation.x, -0.18, airBlend);
+        if (footRRef.current) footRRef.current.rotation.x = THREE.MathUtils.lerp(footRRef.current.rotation.x, -0.12, airBlend);
+        if (armLRef.current) armLRef.current.rotation.x = THREE.MathUtils.lerp(armLRef.current.rotation.x, -0.45, airBlend);
+        if (armRRef.current) armRRef.current.rotation.x = THREE.MathUtils.lerp(armRRef.current.rotation.x, -0.32, airBlend);
       } else {
         if (wasWalkingRef.current) {
           // Stop footsteps immediately when player stops, jumps, or opens a modal
@@ -296,12 +339,22 @@ export function Player() {
           wasWalkingRef.current = false;
         }
         const t = state.clock.elapsedTime;
-        if (armLRef.current) armLRef.current.rotation.x = THREE.MathUtils.lerp(armLRef.current.rotation.x, 0, 0.22);
-        if (armRRef.current) armRRef.current.rotation.x = THREE.MathUtils.lerp(armRRef.current.rotation.x, 0, 0.22);
-        if (legLRef.current) legLRef.current.rotation.x = THREE.MathUtils.lerp(legLRef.current.rotation.x, 0, 0.22);
-        if (legRRef.current) legRRef.current.rotation.x = THREE.MathUtils.lerp(legRRef.current.rotation.x, 0, 0.22);
-        bodyRef.current.position.y = Math.sin(t * 2.1) * 0.035;
-        bodyRef.current.rotation.x = THREE.MathUtils.lerp(bodyRef.current.rotation.x, 0, 0.18);
+        const idleBlend = 1 - Math.exp(-delta * 12);
+        if (armLRef.current) armLRef.current.rotation.x = THREE.MathUtils.lerp(armLRef.current.rotation.x, 0, idleBlend);
+        if (armRRef.current) armRRef.current.rotation.x = THREE.MathUtils.lerp(armRRef.current.rotation.x, 0, idleBlend);
+        if (legLRef.current) legLRef.current.rotation.x = THREE.MathUtils.lerp(legLRef.current.rotation.x, 0, idleBlend);
+        if (legRRef.current) legRRef.current.rotation.x = THREE.MathUtils.lerp(legRRef.current.rotation.x, 0, idleBlend);
+        if (kneeLRef.current) kneeLRef.current.rotation.x = THREE.MathUtils.lerp(kneeLRef.current.rotation.x, 0, idleBlend);
+        if (kneeRRef.current) kneeRRef.current.rotation.x = THREE.MathUtils.lerp(kneeRRef.current.rotation.x, 0, idleBlend);
+        if (footLRef.current) footLRef.current.rotation.x = THREE.MathUtils.lerp(footLRef.current.rotation.x, 0, idleBlend);
+        if (footRRef.current) footRRef.current.rotation.x = THREE.MathUtils.lerp(footRRef.current.rotation.x, 0, idleBlend);
+        if (hipsRef.current) hipsRef.current.rotation.y = THREE.MathUtils.lerp(hipsRef.current.rotation.y, 0, idleBlend);
+        // Keep both feet firmly planted on y=0 during idle; breathing lifts upper body only!
+        bodyRef.current.position.y = THREE.MathUtils.lerp(bodyRef.current.position.y, 0, idleBlend);
+        bodyRef.current.rotation.x = THREE.MathUtils.lerp(bodyRef.current.rotation.x, 0, idleBlend);
+        if (upperBodyRef.current) {
+          upperBodyRef.current.position.y = Math.sin(t * 2.1) * 0.028;
+        }
       }
     }
 
@@ -342,73 +395,107 @@ export function Player() {
       </mesh>
 
       <group ref={bodyRef}>
-        {/* Feet / Sandals */}
-        <group ref={legLRef} position={[-0.2, 0.48, 0]}>
-          <InkBox size={[0.26, 0.42, 0.3]} position={[0, -0.26, 0]} color="#262626" outline={0.032} />
-        </group>
-        <group ref={legRRef} position={[0.2, 0.48, 0]}>
-          <InkBox size={[0.26, 0.42, 0.3]} position={[0, -0.26, 0]} color="#262626" outline={0.032} />
-        </group>
+        {/* Articulated Hips Rig: Hips -> Left/Right Upper Leg (blue hakama) -> Lower Leg (cuff + ankle wrap) -> Foot (sandal) */}
+        <group ref={hipsRef} position={[0, 1.08, 0]}>
+          {/* Compact blue hakama waistband tucked cleanly under crimson waist armor (open gap below y=1.01!) */}
+          <InkBox size={[0.84, 0.18, 0.46]} position={[0, 0.02, 0]} color="#1c3563" outline={0.038} />
 
-        {/* Deep Indigo Hakama Skirt */}
-        <InkCylinder args={[0.38, 0.56, 1.05, 8]} position={[0, 0.72, 0]} color="#1c3563" outline={0.042} />
+          {/* LEFT LEG (separate independent 3D geometry with clear central gap!) */}
+          <group ref={legLRef} position={[-0.25, -0.04, 0]}>
+            {/* Upper blue hakama leg */}
+            <InkBox size={[0.31, 0.46, 0.42]} position={[0, -0.22, 0]} color="#1c3563" outline={0.032} />
+            {/* Knee articulation pivot */}
+            <group ref={kneeLRef} position={[0, -0.44, 0]}>
+              {/* Lower blue hakama trouser leg / flared cuff */}
+              <InkBox size={[0.32, 0.34, 0.42]} position={[0, -0.17, 0]} color="#1a315c" outline={0.032} />
+              {/* Crisp ivory ankle wrap / tabi */}
+              <InkBox size={[0.24, 0.12, 0.3]} position={[0, -0.37, 0]} color="#dad4c8" outline={0.022} />
+              {/* Foot pivot (sole sits cleanly at world y = 0.00m!) */}
+              <group ref={footLRef} position={[0, -0.46, -0.03]}>
+                <InkBox size={[0.26, 0.14, 0.4]} position={[0, -0.07, -0.03]} color="#232328" outline={0.028} />
+                <InkBox size={[0.27, 0.04, 0.41]} position={[0, -0.12, -0.03]} color="#6b4a2e" outline={0} />
+              </group>
+            </group>
+          </group>
 
-        {/* Crimson Waist Tassets / Armor Plates */}
-        <InkBox size={[0.92, 0.36, 0.54]} position={[0, 1.15, 0]} color="#b42321" outline={0.038} />
-        <InkBox size={[0.94, 0.08, 0.56]} position={[0, 1.28, 0]} color="#1f2026" outline={0.015} />
-
-        {/* Crimson Lamellar Chest Armor */}
-        <InkBox size={[0.88, 0.78, 0.5]} position={[0, 1.66, 0]} color="#b92b27" outline={0.045} />
-        {/* Horizontal dark armor lacing bands (iconic back silhouette!) */}
-        {[1.44, 1.6, 1.76, 1.92].map((y, idx) => (
-          <InkBox key={idx} size={[0.9, 0.045, 0.52]} position={[0, y, 0]} color="#1a1a1d" outline={0} />
-        ))}
-        {/* Gold Collar Trim */}
-        <InkBox size={[0.66, 0.1, 0.54]} position={[0, 2.04, 0]} color="#e2b43b" outline={0.02} />
-
-        {/* Katana slung diagonally across back */}
-        <group position={[0.04, 1.68, 0.32]} rotation={[0, 0, -0.68]}>
-          <InkBox size={[0.08, 1.72, 0.08]} color="#19191b" outline={0.022} />
-          <InkBox size={[0.2, 0.05, 0.18]} position={[0, 0.62, 0]} color="#d4af37" outline={0.015} />
-          <InkBox size={[0.07, 0.42, 0.07]} position={[0, 0.85, 0]} color="#7f1d1d" outline={0.018} />
-        </group>
-
-        {/* Left Ivory Sleeve + Dark Pauldron + Hand */}
-        <group ref={armLRef} position={[-0.64, 1.94, 0]}>
-          <InkBox size={[0.32, 0.34, 0.46]} position={[0.02, 0.02, 0]} color="#1d1d22" outline={0.03} />
-          <InkBox size={[0.34, 0.58, 0.36]} position={[-0.04, -0.26, 0]} color="#dad4c8" outline={0.038} />
-          <InkBox size={[0.24, 0.28, 0.24]} position={[-0.05, -0.66, 0]} color="#202127" outline={0.028} />
-          <InkSphere radius={0.14} position={[-0.05, -0.84, 0]} color="#d6a57c" outline={0.025} />
-        </group>
-
-        {/* Right Ivory Sleeve + Dark Pauldron + Hand */}
-        <group ref={armRRef} position={[0.64, 1.94, 0]}>
-          <InkBox size={[0.32, 0.34, 0.46]} position={[-0.02, 0.02, 0]} color="#1d1d22" outline={0.03} />
-          <InkBox size={[0.34, 0.58, 0.36]} position={[0.04, -0.26, 0]} color="#dad4c8" outline={0.038} />
-          <InkBox size={[0.24, 0.28, 0.24]} position={[0.05, -0.66, 0]} color="#202127" outline={0.028} />
-          <InkSphere radius={0.14} position={[0.05, -0.84, 0]} color="#d6a57c" outline={0.025} />
+          {/* RIGHT LEG (symmetrical independent 3D geometry mirroring left!) */}
+          <group ref={legRRef} position={[0.25, -0.04, 0]}>
+            {/* Upper blue hakama leg */}
+            <InkBox size={[0.31, 0.46, 0.42]} position={[0, -0.22, 0]} color="#1c3563" outline={0.032} />
+            {/* Knee articulation pivot */}
+            <group ref={kneeRRef} position={[0, -0.44, 0]}>
+              {/* Lower blue hakama trouser leg / flared cuff */}
+              <InkBox size={[0.32, 0.34, 0.42]} position={[0, -0.17, 0]} color="#1a315c" outline={0.032} />
+              {/* Crisp ivory ankle wrap / tabi */}
+              <InkBox size={[0.24, 0.12, 0.3]} position={[0, -0.37, 0]} color="#dad4c8" outline={0.022} />
+              {/* Foot pivot (sole sits cleanly at world y = 0.00m!) */}
+              <group ref={footRRef} position={[0, -0.46, -0.03]}>
+                <InkBox size={[0.26, 0.14, 0.4]} position={[0, -0.07, -0.03]} color="#232328" outline={0.028} />
+                <InkBox size={[0.27, 0.04, 0.41]} position={[0, -0.12, -0.03]} color="#6b4a2e" outline={0} />
+              </group>
+            </group>
+          </group>
         </group>
 
-        {/* Head & Kabuto Helmet */}
-        <group position={[0, 2.38, 0]}>
-          <InkBox size={[0.56, 0.54, 0.54]} color="#d8a87e" outline={0.04} />
-          {/* Simple stylized front eyes */}
-          <mesh position={[-0.12, 0.02, -0.275]}>
-            <boxGeometry args={[0.08, 0.08, 0.02]} />
-            <meshBasicMaterial color="#111111" />
-          </mesh>
-          <mesh position={[0.12, 0.02, -0.275]}>
-            <boxGeometry args={[0.08, 0.08, 0.02]} />
-            <meshBasicMaterial color="#111111" />
-          </mesh>
-          {/* Kabuto Helmet Dome */}
-          <InkCylinder args={[0.32, 0.44, 0.34, 8]} position={[0, 0.22, 0.02]} color="#16161b" outline={0.042} />
-          {/* Flared Neck Guard */}
-          <InkBox size={[0.88, 0.12, 0.72]} position={[0, 0.06, 0.14]} color="#18181c" outline={0.032} />
-          {/* Gold Maedate Helmet Crest */}
-          <InkBox size={[0.12, 0.32, 0.06]} position={[0, 0.38, -0.32]} color="#eab308" outline={0.02} />
-          {/* Topknot */}
-          <InkCylinder args={[0.1, 0.14, 0.24, 6]} position={[0, 0.48, 0.06]} color="#111111" outline={0.025} />
+        {/* Upper Body (subtle breathing lifts torso/arms/head while both feet stay firmly planted!) */}
+        <group ref={upperBodyRef}>
+          {/* Crimson Waist Tassets / Armor Plates (slightly raised so full leg separation reads unmistakably!) */}
+          <InkBox size={[0.92, 0.3, 0.54]} position={[0, 1.2, 0]} color="#b42321" outline={0.038} />
+          <InkBox size={[0.94, 0.08, 0.56]} position={[0, 1.31, 0]} color="#1f2026" outline={0.015} />
+
+          {/* Crimson Lamellar Chest Armor */}
+          <InkBox size={[0.88, 0.78, 0.5]} position={[0, 1.66, 0]} color="#b92b27" outline={0.045} />
+          {/* Horizontal dark armor lacing bands (iconic back silhouette!) */}
+          {[1.44, 1.6, 1.76, 1.92].map((y, idx) => (
+            <InkBox key={idx} size={[0.9, 0.045, 0.52]} position={[0, y, 0]} color="#1a1a1d" outline={0} />
+          ))}
+          {/* Gold Collar Trim */}
+          <InkBox size={[0.66, 0.1, 0.54]} position={[0, 2.04, 0]} color="#e2b43b" outline={0.02} />
+
+          {/* Katana slung diagonally across back */}
+          <group position={[0.04, 1.68, 0.32]} rotation={[0, 0, -0.68]}>
+            <InkBox size={[0.08, 1.72, 0.08]} color="#19191b" outline={0.022} />
+            <InkBox size={[0.2, 0.05, 0.18]} position={[0, 0.62, 0]} color="#d4af37" outline={0.015} />
+            <InkBox size={[0.07, 0.42, 0.07]} position={[0, 0.85, 0]} color="#7f1d1d" outline={0.018} />
+          </group>
+
+          {/* Left Ivory Sleeve + Dark Pauldron + Hand */}
+          <group ref={armLRef} position={[-0.64, 1.94, 0]}>
+            <InkBox size={[0.32, 0.34, 0.46]} position={[0.02, 0.02, 0]} color="#1d1d22" outline={0.03} />
+            <InkBox size={[0.34, 0.58, 0.36]} position={[-0.04, -0.26, 0]} color="#dad4c8" outline={0.038} />
+            <InkBox size={[0.24, 0.28, 0.24]} position={[-0.05, -0.66, 0]} color="#202127" outline={0.028} />
+            <InkSphere radius={0.14} position={[-0.05, -0.84, 0]} color="#d6a57c" outline={0.025} />
+          </group>
+
+          {/* Right Ivory Sleeve + Dark Pauldron + Hand */}
+          <group ref={armRRef} position={[0.64, 1.94, 0]}>
+            <InkBox size={[0.32, 0.34, 0.46]} position={[-0.02, 0.02, 0]} color="#1d1d22" outline={0.03} />
+            <InkBox size={[0.34, 0.58, 0.36]} position={[0.04, -0.26, 0]} color="#dad4c8" outline={0.038} />
+            <InkBox size={[0.24, 0.28, 0.24]} position={[0.05, -0.66, 0]} color="#202127" outline={0.028} />
+            <InkSphere radius={0.14} position={[0.05, -0.84, 0]} color="#d6a57c" outline={0.025} />
+          </group>
+
+          {/* Head & Kabuto Helmet */}
+          <group position={[0, 2.38, 0]}>
+            <InkBox size={[0.56, 0.54, 0.54]} color="#d8a87e" outline={0.04} />
+            {/* Simple stylized front eyes */}
+            <mesh position={[-0.12, 0.02, -0.275]}>
+              <boxGeometry args={[0.08, 0.08, 0.02]} />
+              <meshBasicMaterial color="#111111" />
+            </mesh>
+            <mesh position={[0.12, 0.02, -0.275]}>
+              <boxGeometry args={[0.08, 0.08, 0.02]} />
+              <meshBasicMaterial color="#111111" />
+            </mesh>
+            {/* Kabuto Helmet Dome */}
+            <InkCylinder args={[0.32, 0.44, 0.34, 8]} position={[0, 0.22, 0.02]} color="#16161b" outline={0.042} />
+            {/* Flared Neck Guard */}
+            <InkBox size={[0.88, 0.12, 0.72]} position={[0, 0.06, 0.14]} color="#18181c" outline={0.032} />
+            {/* Gold Maedate Helmet Crest */}
+            <InkBox size={[0.12, 0.32, 0.06]} position={[0, 0.38, -0.32]} color="#eab308" outline={0.02} />
+            {/* Topknot */}
+            <InkCylinder args={[0.1, 0.14, 0.24, 6]} position={[0, 0.48, 0.06]} color="#111111" outline={0.025} />
+          </group>
         </group>
       </group>
     </group>
