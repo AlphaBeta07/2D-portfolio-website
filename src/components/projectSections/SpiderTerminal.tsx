@@ -91,7 +91,7 @@ export default function SpiderTerminal({ project }: { project: Project }) {
       <div className='crt-overlay' />
       
       {/* Back Button */}
-      <Link href='/' className='absolute top-4 left-4 z-50 pixel-btn p-2 flex items-center gap-2 hover:bg-white hover:text-[#E53935]'>
+      <Link href='/simple' className='absolute top-4 left-4 z-50 pixel-btn p-2 flex items-center gap-2 hover:bg-white hover:text-[#E53935]'>
         <ArrowLeft size={16} /> <span className='hidden sm:inline'>BACk</span>
       </Link>
 

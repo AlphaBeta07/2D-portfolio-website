@@ -1,62 +1,99 @@
-# Anish Portfolio Website
+# Anish's Timeline — Interactive 3D Storytelling Portfolio
 
-Welcome to my portfolio website! This project showcases my work, experience, and projects, wrapped in a sleek and modern design. The portfolio is built with **React (Next.js)** and **TypeScript**, and includes interactive features powered by **GSAP**, **Lenis**, **Tailwind CSS**, and **Rough Notation**. It is deployed live on **Vercel**.
+An interactive, monochrome-to-colour 3D storytelling portfolio for **Anish Landage** (`https://anishlandage.fun/`), inspired by the visual direction and gameplay loop of `https://pranaybisht.com/`.
 
----
-
-## Portfolio Preview
-
-![Portfolio Preview](./public/preview.png)
-
----
-
-## Table of Contents
-
-- [About the Project](#about-the-project)
-- [Key Features](#key-features)
-- [Technologies Used](#technologies-used)
-- [Live Demo](#live-demo)
-
----
-
-## About the Project
-
-This portfolio serves as a platform to introduce myself and display some of my most recent and notable projects. It includes interactive UI elements, smooth animations, and responsive layouts to provide a seamless user experience. I focused on creating a unique and visually engaging design using **Tailwind CSS** for styling, **GSAP** for animations, **Lenis** for smooth scrolling, and **Rough Notation** for creative text highlighting.
+Built on top of the existing Next.js 15 / React 19 / TypeScript / Tailwind CSS v4 architecture from `AlphaBeta07/2D-portfolio-website`, preserving all authentic portfolio data, project screenshots, and `AnishLandageResume.pdf`.
 
 ---
 
 ## Key Features
 
-- **Personal Introduction:** A section that introduces me, my background, and interests.
-- **Project Showcase:** Highlighted projects with detailed descriptions, live links, and interactive elements.
-- **Responsive Design:** Fully responsive to ensure an optimized experience on all devices.
-- **Smooth Animations:** Implemented using **GSAP** for fluid transitions and engaging interactions.
-- **Interactive Scroll:** Smooth scrolling powered by **Lenis**.
-- **Text Highlights:** Animated annotations using **Rough Notation**.
+- **ASCII Density Loading Screen & Mosaic Dissolve:** Full-screen procedural valley ASCII density map synced to staged asset/font loading, with an `ENTER WORLD →` button that unlocks Web Audio and dissolves into the 3D scene via a custom GLSL square mosaic shader radiating from the character.
+- **Kurosawa Monochrome → Localized Colour Restoration:** Depth-reconstructed world-space GLSL post-processing (`ColorRestorePass.tsx`) renders the valley in sunlit high-contrast black-and-white (`sRGB`-accurate) and permanently paints organic radial splashes of full colour wherever you photograph — synced live to the GTA-style minimap. Toggle global colour anytime with `V` or the rainbow Colour wheel.
+- **Six Handcrafted Toon-Outlined Chapter Dioramas:**
+  1. **Chapter 01 — Introduction** (`Ichalkaranji`, Sahyadri peak, `0 km` Indian milestone, cottage, prayer flags, spotted cow)
+  2. **Chapter 02 — About Me & Education** (`DKTE Society's Textile & Engineering Institute` clock tower, basketball court, `B.Tech AI & ML` arch, auto-rickshaw)
+  3. **Chapter 03 — Projects Expo** (real screenshot billboards for ThreadCounty, PuneBus, CamAssis, NotesPathv, mini 3D PuneBus, Quaddle robot dog, giant camera)
+  4. **Chapter 04 — Experience & Honors** (yellow tower crane, glowing career kiosks for Sunbeam Infotech, TextileGuru, Google Ambassador / GfG Campus Mantri, trophy podium)
+  5. **Chapter 05 — Skills Lab** (neon `AI · ML · RAG` skyline, giant controller monolith, orbiting skill totem cubes)
+  6. **Chapter 06 — Contact Shrine** (giant cyan glowing retro flip-phone kiosk `CONNECT ME NOW!`, crimson torii gate, koi pond, wooden gazebo)
+- **Sony A7C II EVF Camera Viewfinder (`SPACE` / `C`):** 3:2 optical frame with corner brackets, rule-of-thirds, scrolling compass tape, live raycast distance, `24–105mm` vertical focal-length slider, autofocus lock (`#7dff8a`), shutter flash, decremented frame counter (`999`), real full-colour WebGL snapshot capture, and Polaroid printer animation.
+- **24-Page Dot-Grid Craft Scrapbook (`B`):** 12 spreads covering Cover/Contents, all 6 chapters (including all 8 projects, internships, campus leadership, achievements, interactive filterable skills matrix, contact & resume PDF download), and your captured Camera Roll + Guest Selfie gallery. Includes hold-`Enter`-to-unlock-all shortcut, page-turn audio, and touch swipe.
+- **Polaroid Selfie Booth (`E` near booth or from Scrapbook):** Requests webcam permission only on explicit click, plus `Choose a photo` upload and `World Postcard` fallback. Customize frame colors, stickers, and handwritten captions; export high-res PNG or pin straight into the scrapbook.
+- **Guiding Wind & GTA Minimap:** Sweeping tapered white wind streaks lead you toward the next unphotographed chapter (`G` triggers a gust).
+- **Simple UI (`/simple`):** Full internal route rendering the **complete original 2D portfolio** from `AlphaBeta07/2D-portfolio-website` (`HeroSection`, `AboutSection`, `ExperienceSection`, `PortfolioSection`, `ContactsSection`, `LenisWrapper`, `FlowerLoader`, `PageTransition`, `CustomCursor`, and `/portfolio/[slug]` project pages) with isolated CSS — zero iframe, zero external redirect, plus a `3D World →` switcher back to `/world`.
+- **Procedural Web Audio Engine:** Ambient valley wind, pentatonic pad chords, **preloaded Minecraft-style 5-material footsteps** (`grass`, `dirt`, `concrete`, `wood`, `stone` × 4 variations each, stereo-panned L/R alternating, foot-contact phase-synced, jump-landing thuds, zero overlap/latency), camera shutter, Polaroid print whir, page turns, and chapter-unlock chimes — zero external audio 404s.
+- **Mobile Responsive:** Dedicated touch thumbstick, vertical tool stack, shutter button, and compact minimap layout.
 
 ---
 
-## Technologies Used
+## Controls
 
-- **React (Next.js):** For building the user interface and server-side rendering.
-- **TypeScript:** Ensuring type safety and reliable code.
-- **Tailwind CSS:** Utility-first styling for flexible and responsive design.
-- **GSAP:** Advanced animations and scroll-triggered effects.
-- **Lenis:** Smooth and customizable scrolling.
-- **Rough Notation:** For animated text highlights and callouts.
+| Input | Action |
+|---|---|
+| `W` / `S` | Walk forward / backward (camera always stays behind) |
+| `A` / `D` | Turn character left / right (camera smoothly follows behind) |
+| `Shift` | Run |
+| `F` | Jump |
+| `Mouse drag` / `← ↑ ↓ →` | Steer character & adjust trailing elevation (no free front orbit) |
+| `Scroll` | Adjust trailing follow distance / EVF focal length (`24–105mm`) |
+| `SPACE` / `C` | Raise Sony EVF camera / take photo |
+| `E` | Interact (open Selfie Booth or nearby chapter) |
+| `B` | Open / close Scrapbook |
+| `V` | Toggle Kurosawa monochrome / full colour |
+| `G` | Trigger Guiding Wind gust |
+| `M` | Mute / unmute audio |
+| `ESC` | Close active camera / modal |
 
 ---
 
-## Live Demo
+## Architecture
 
-You can check out the live version of the portfolio deployed :
+```text
+src/
+├── app/
+│   ├── globals.css          # Theme tokens, film-strip, dot-grid paper, EVF slider
+│   ├── icon.svg             # App favicon
+│   ├── layout.tsx           # Chakra Petch, Caveat, Patrick Hand fonts + SEO
+│   └── page.tsx             # Unifies 3D World + HUD + EVF + Scrapbook + Booth
+├── components/
+│   ├── Camera/              # CameraViewfinder.tsx (EVF + Polaroid print), SelfieBooth.tsx
+│   ├── Experience/          # World.tsx, ColorRestorePass.tsx, TerrainAndFoliage.tsx,
+│   │                        # ChapterDioramas.tsx, Player.tsx, CameraController.tsx,
+│   │                        # GuidingWind.tsx, InkMesh.tsx
+│   ├── Scrapbook/           # Scrapbook.tsx (24-page interactive craft notebook)
+│   └── UI/                  # LoadingScreen.tsx, WorldHUD.tsx, Minimap.tsx
+├── data/
+│   └── portfolioData.ts     # All authentic profile, project, experience & chapter data
+├── lib/
+│   ├── audioEngine.ts       # Procedural Web Audio synthesizer
+│   ├── toonMaterials.ts     # Toon ramp, ink outlines & CanvasTexture generators
+│   └── worldTerrain.ts      # Shared 192×192 heightmap, road spline & colliders
+└── store/
+    └── usePortfolioStore.ts # Zustand state + mutable livePlayer ref for 60fps
+```
 
-[Live Demo](https://anishlandage.fun)
+### Documented Architectural Choices
+- **Analytical Heightmap Collision vs Rapier WASM:** `getTerrainHeight(x, z)` and circular obstacle colliders in `worldTerrain.ts` guarantee instant loading, zero tunneling, exact ground clamping, and shared geometry between terrain mesh, props, player, camera, and minimap.
+- **Procedural Ink-Outlined Assets:** Crafted entirely in modular Three.js/R3F geometry with inverted-hull black ink outlines (`InkMesh.tsx`) and CanvasTexture signage so there are zero missing external `.glb` downloads or copyrighted third-party models.
+- **Performance Guard:** Rendering pauses seamlessly behind full-screen modals (`Scrapbook`, `Selfie Booth`) while preserving the backdrop frame, keeping UI interactions crisp at 0% idle GPU usage.
 
 ---
 
-## Contact
+## Local Development
 
-Feel free to reach out for questions, collaboration, or opportunities!
+```bash
+npm install
+npm run dev
+```
 
-- **LinkedIn:** [LinkedIn Profile](https://www.linkedin.com/in/anish-landage-774511298/)
+Open `http://localhost:3000`.
+
+## Production Build & Vercel Deployment
+
+```bash
+npm run build
+npm run start
+```
+
+Deploy directly on Vercel (`Framework Preset: Next.js`, default build command `next build`). No required environment variables. Vercel Web Analytics auto-activates on Vercel deployments (`process.env.VERCEL === '1'`).

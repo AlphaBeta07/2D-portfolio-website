@@ -1,0 +1,228 @@
+/* Strictly scoped styles for the 3D World (/ and /world) — zero leakage to /simple! */
+html.world-mode,
+body.world-mode {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000000;
+  color: #f4f4f4;
+  font-family: var(--font-patrick), "Comic Sans MS", cursive;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overscroll-behavior: none;
+}
+
+.world-root {
+  --paper: #ededea;
+  --paper-2: #fafaf8;
+  --craft: #f6f4ec;
+  --ink: #111111;
+  --ink-soft: #555555;
+  --accent: #dc2626;
+  --evf: #f4f4f4;
+  --af: #7dff8a;
+  --highlight-sky: #b8d8ee;
+}
+
+.font-display {
+  font-family: var(--font-chakra), sans-serif;
+}
+
+.font-hand {
+  font-family: var(--font-caveat), cursive;
+}
+
+.font-note {
+  font-family: var(--font-patrick), cursive;
+}
+
+/* Title outline echoing pranaybisht.com GTA/comic display header */
+.world-title {
+  font-family: var(--font-chakra), sans-serif;
+  font-weight: 700;
+  color: #ffffff;
+  -webkit-text-stroke: 1.2px #000000;
+  text-shadow: 0 3px 0 #000000;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+/* 35mm Film Strip Sprocket Pattern */
+.film-strip {
+  background: #050505;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+  position: relative;
+}
+
+.film-sprockets {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 6px;
+  gap: 6px;
+}
+
+.film-sprockets span {
+  display: block;
+  width: 6px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.88);
+  border-radius: 0.5px;
+  flex-shrink: 0;
+}
+
+/* Cream dot-grid craft notebook paper */
+.dot-grid-paper {
+  background-color: #f6f4ec;
+  background-image: radial-gradient(rgba(100, 90, 72, 0.17) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+/* Sky-blue highlighter brush underline */
+.sky-underline {
+  position: relative;
+  display: inline-block;
+  z-index: 1;
+}
+
+.sky-underline::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  right: -6px;
+  bottom: 2px;
+  height: 0.36em;
+  background: #b8d8ee;
+  z-index: -1;
+  transform: rotate(-0.8deg);
+  border-radius: 4px;
+}
+
+/* Die-cut sticker border */
+.die-cut-sticker {
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.22));
+}
+
+/* Rainbow colour wheel ring */
+.rainbow-ring {
+  background: conic-gradient(
+    #ef4444,
+    #f59e0b,
+    #eab308,
+    #22c55e,
+    #06b6d4,
+    #3b82f6,
+    #a855f7,
+    #ef4444
+  );
+}
+
+/* Flash burst animation for Sony EVF shutter */
+@keyframes shutterFlash {
+  0% { opacity: 0; }
+  8% { opacity: 0.96; }
+  100% { opacity: 0; }
+}
+
+.animate-shutter-flash {
+  animation: shutterFlash 0.56s ease-out forwards;
+}
+
+/* Polaroid printing emergence */
+@keyframes polaroidPrint {
+  0% {
+    transform: translateY(-78%) scale(0.95) rotate(-1deg);
+    opacity: 0.9;
+  }
+  65% {
+    transform: translateY(6%) scale(1) rotate(1deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0%) scale(1) rotate(1.5deg);
+    opacity: 1;
+  }
+}
+
+.animate-polaroid-print {
+  animation: polaroidPrint 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Scrapbook page turn */
+@keyframes pageFlipIn {
+  0% {
+    transform: perspective(1600px) rotateY(-8deg) scale(0.985);
+    opacity: 0.72;
+  }
+  100% {
+    transform: perspective(1600px) rotateY(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-page-flip {
+  animation: pageFlipIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Subtle custom scrollbars for Scrapbook pages */
+.paper-scroll {
+  overflow-y: auto;
+  user-select: text;
+}
+
+.paper-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+
+.paper-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.paper-scroll::-webkit-scrollbar-thumb {
+  background: rgba(17, 17, 17, 0.25);
+  border-radius: 99px;
+}
+
+/* Minimalist Sony EVF vertical focal-length slider */
+.evf-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  writing-mode: vertical-lr;
+  width: 14px;
+  height: 108px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.evf-slider::-webkit-slider-runnable-track {
+  width: 2px;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.evf-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 3px;
+  margin-left: -6px;
+  background: #ffffff;
+  border: none;
+  border-radius: 0;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+}
+
+.evf-slider::-moz-range-track {
+  width: 2px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.evf-slider::-moz-range-thumb {
+  width: 14px;
+  height: 3px;
+  background: #ffffff;
+  border: none;
+  border-radius: 0;
+}

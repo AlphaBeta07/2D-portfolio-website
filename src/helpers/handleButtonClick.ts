@@ -8,8 +8,8 @@ export const handleButtonClick = (text: string, router: AppRouterInstance) => {
     window.open('https://github.com/AlphaBeta07', '_blank');
   } else if (text === '←') {
     const animate = window.pageTransition;
-    if (animate) animate('/');
-    else router.push('/');
+    if (animate) animate('/simple');
+    else router.push('/simple');
   } else if (text === 'Email') {
     window.location.href = 'mailto:anishlandage007@gmail.com';
   }
