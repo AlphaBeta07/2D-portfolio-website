@@ -17,6 +17,8 @@ import { AnimatedTrees } from '@/components/Environment/AnimatedTrees';
 import { AnimatedBushes } from '@/components/Environment/AnimatedBushes';
 import { FallingLeaves } from '@/components/Environment/FallingLeaves';
 import { EnvironmentalParticles } from '@/components/Environment/EnvironmentalParticles';
+import { getBlossomLeafTexture, getBushSprigTexture, getDeciduousLeafTexture } from '@/lib/foliageTextures';
+import { getToonGradientMap } from '@/lib/toonMaterials';
 
 interface ErrorState {
   hasError: boolean;
@@ -69,39 +71,20 @@ function SceneReadyReporter() {
         livePlayer.sceneReadyFlags.playerReady = true;
         livePlayer.sceneReadyFlags.cameraReady = true;
 
-        // Stage 2: LOADING_ASSETS (real image texture preloading)
-        setLoadingStage('LOADING_ASSETS', 'LOADING ASSETS', 16);
-        const essentialUrls = ['/threadcountymain.png', '/punebus1.png', '/camassis1.png', '/notespathvmain.png', '/profile.jpg'];
-        let loaded = 0;
-        let failedCount = 0;
-        await Promise.all(
-          essentialUrls.map(
-            (u) =>
-              new Promise<void>((resolve) => {
-                const img = new Image();
-                img.onload = () => {
-                  loaded++;
-                  if (mounted) {
-                    setLoadProgress(16 + Math.round((loaded / essentialUrls.length) * 52), 'LOADING ASSETS');
-                  }
-                  resolve();
-                };
-                img.onerror = () => {
-                  loaded++;
-                  failedCount++;
-                  if (mounted) {
-                    setLoadProgress(16 + Math.round((loaded / essentialUrls.length) * 52), 'LOADING ASSETS');
-                  }
-                  resolve();
-                };
-                img.src = u;
-              })
-          )
-        );
-        if (!mounted) return;
-        if (failedCount === essentialUrls.length) {
-          setLoadError('Essential visual assets failed to load. Please check your connection and retry.');
-          return;
+        // Stage 2: LOADING_ASSETS (high-priority procedural textures ONLY! Distant Ch 03 billboards & unopened
+        // Scrapbook photos load lazily on demand via textureCache + SmartImage — saving >2.1 MB on startup!)
+        setLoadingStage('LOADING_ASSETS', 'LOADING ASSETS', 20);
+        const warmupSteps: Array<() => void> = [
+          () => getToonGradientMap(),
+          () => getDeciduousLeafTexture(),
+          () => getBlossomLeafTexture(),
+          () => getBushSprigTexture(),
+        ];
+        for (let i = 0; i < warmupSteps.length; i++) {
+          warmupSteps[i]();
+          await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+          if (!mounted) return;
+          setLoadProgress(20 + Math.round(((i + 1) / warmupSteps.length) * 48), 'LOADING ASSETS');
         }
 
         // Stage 3: PREPARING_SCENE (fonts + shader compilation + wait for FIRST valid WebGL world frame!)
@@ -202,7 +185,7 @@ export function World() {
         <Canvas
           shadows={isMobile ? 'basic' : 'percentage'}
           dpr={isMobile ? [1, 1.4] : [1, 2]}
-          camera={{ position: [0, 4.54, 42.7], fov: 50, near: 0.25, far: 360 }}
+          camera={{ position: [0, 4.54, 48.7], fov: 50, near: 0.25, far: 640 }}
           gl={{
             antialias: !isMobile,
             powerPreference: 'high-performance',

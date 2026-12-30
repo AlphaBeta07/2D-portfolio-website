@@ -36,9 +36,9 @@ const GRASS_VERTEX = /* glsl */ `
     vColor = aColor;
     vGust = uGust;
 
-    // Distance-based gentle shrink so far horizon blades stay soft with zero popping
+    // Distance-based gentle shrink so far horizon blades stay soft across the expanded valley
     float camDist = length(aOffset - cameraPosition);
-    float distFade = smoothstep(108.0, 62.0, camDist);
+    float distFade = smoothstep(140.0, 82.0, camDist);
 
     // Rotate local blade cluster
     float c = cos(aRotation);
@@ -144,7 +144,7 @@ function buildGrassTuftGeometry(): THREE.BufferGeometry {
 }
 
 export function AnimatedGrass({ isMobile }: { isMobile: boolean }) {
-  const count = isMobile ? 2100 : 5400;
+  const count = isMobile ? 2800 : 8800;
 
   const { geometry, material } = useMemo(() => {
     const baseGeo = buildGrassTuftGeometry();
@@ -174,20 +174,21 @@ export function AnimatedGrass({ isMobile }: { isMobile: boolean }) {
     let tries = 0;
     while (placed < count && tries < count * 8) {
       tries++;
-      // Slightly denser near the spawn path & central valley meadow
-      const spread = placed < count * 0.45 ? 78 : 148;
+      // Denser near Spawn & central valley, extending cleanly across the 440x440 expanded world!
+      const near = placed < count * 0.42;
+      const spread = near ? 120 : 300;
       const x = (rand() - 0.5) * spread;
-      const z = (rand() - 0.5) * spread - (placed < count * 0.45 ? -4 : 18);
+      const z = (rand() - 0.5) * spread + (near ? 8 : -28);
 
       // Keep dirt road & building footprints strictly clean, allow cozy shoulder tufts!
       const rm = getRoadMask(x, z);
       if (rm > 0.14) continue;
-      if (Math.hypot(x - SELFIE_BOOTH_POS[0], z - SELFIE_BOOTH_POS[1]) < 3.6) continue;
-      if (Math.hypot(x - -18, z - 16) < 6.2) continue;
-      if (CHAPTERS.some((ch) => Math.hypot(x - ch.position[0], z - ch.position[1]) < 6.4)) continue;
+      if (Math.hypot(x - SELFIE_BOOTH_POS[0], z - SELFIE_BOOTH_POS[1]) < 4.2) continue;
+      if (Math.hypot(x - -20, z - 22) < 6.8) continue;
+      if (CHAPTERS.some((ch) => Math.hypot(x - ch.position[0], z - ch.position[1]) < 7.2)) continue;
 
       const y = getTerrainHeight(x, z);
-      if (y > 6.8) continue;
+      if (y > 11.5) continue;
 
       offsets[placed * 3] = x;
       offsets[placed * 3 + 1] = y - 0.03;
@@ -219,7 +220,7 @@ export function AnimatedGrass({ isMobile }: { isMobile: boolean }) {
     instGeo.setAttribute('aFlex', new THREE.InstancedBufferAttribute(flexes, 1));
     instGeo.setAttribute('aColor', new THREE.InstancedBufferAttribute(colors, 3));
     // Large bounding sphere so frustum culling never drops waving grass near edges
-    instGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2, -16), 115);
+    instGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 4, -28), 220);
 
     const mat = new THREE.ShaderMaterial({
       uniforms: sharedWindUniforms,

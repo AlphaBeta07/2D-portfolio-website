@@ -5,179 +5,94 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CHAPTERS, ORBITING_SKILL_TOTEMS } from '@/data/portfolioData';
 import { LANDMARK_LAYOUT, getTerrainHeight } from '@/lib/worldTerrain';
+import { getCachedTexture, loadCachedTexture } from '@/lib/textureCache';
 import {
   makeBlueprintProjectTexture,
-  makeBrickTexture,
   makeKioskCardTexture,
-  makeMarqueeTexture,
   makeMilestoneTexture,
   makePhoneScreenTexture,
   makeSignTexture,
   makeSkillCubeTexture,
 } from '@/lib/toonMaterials';
-import { usePortfolioStore } from '@/store/usePortfolioStore';
-import { InkBox, InkCone, InkCylinder, InkSphere } from './InkMesh';
+import { livePlayer, usePortfolioStore } from '@/store/usePortfolioStore';
+import { InkBox, InkCone, InkCylinder } from './InkMesh';
+import {
+  DKTECollegeComplex,
+  ExpoPavilion,
+  GardenLantern,
+  KoiGardenFeature,
+  SelfieBoothArchitecture,
+  StackedCottage,
+  SteppedEarthTerrace,
+  VillageWell,
+} from '@/components/Architecture/Buildings';
 
-// Safely loads public screenshots for 3D expo billboards without crashing if slow
-function useSafeTexture(url: string, fallback: THREE.CanvasTexture) {
-  const [tex, setTex] = useState<THREE.Texture>(fallback);
+// Demand-based, cached 3D billboard texture loader (zero startup MBs, zero pop-in!)
+function useProximityTexture(
+  url: string,
+  fallback: THREE.CanvasTexture,
+  anchor: [number, number],
+  loadRadius = 68
+) {
+  const [tex, setTex] = useState<THREE.Texture>(() => getCachedTexture(url) ?? fallback);
+  const startedRef = useRef<boolean>(Boolean(getCachedTexture(url)));
+  const checkAccumRef = useRef(0);
+
+  useFrame((_, rawDelta) => {
+    if (startedRef.current) return;
+    checkAccumRef.current += rawDelta;
+    if (checkAccumRef.current < 0.25) return;
+    checkAccumRef.current = 0;
+
+    if (Math.hypot(livePlayer.x - anchor[0], livePlayer.z - anchor[1]) <= loadRadius) {
+      startedRef.current = true;
+      void loadCachedTexture(url)
+        .then((loaded) => setTex(loaded))
+        .catch(() => {
+          // stay on procedural blueprint fallback without failing
+        });
+    }
+  });
+
   useEffect(() => {
-    let active = true;
-    const loader = new THREE.TextureLoader();
-    loader.load(
-      url,
-      (loaded) => {
-        if (!active) {
-          loaded.dispose();
-          return;
-        }
-        loaded.colorSpace = THREE.SRGBColorSpace;
-        setTex(loaded);
-      },
-      undefined,
-      () => {
-        // stay on crisp procedural fallback texture
-      }
-    );
-    return () => {
-      active = false;
-    };
+    const cached = getCachedTexture(url);
+    if (cached) {
+      startedRef.current = true;
+      setTex(cached);
+    } else {
+      setTex(fallback);
+    }
   }, [url, fallback]);
+
   return tex;
 }
 
-// Traditional Himalayan/Sahyadri slate-roof cottage with glowing amber windows!
-function Cottage({
-  position,
-  rotation = 0,
-  scale = 1,
-  useLocalGround = false,
+// Lightweight distance-based visibility culling for far-flung chapter districts (RTX 4050 friendly!)
+function DioramaZone({
+  anchor,
+  maxDist = 235,
+  children,
 }: {
-  position: [number, number];
-  rotation?: number;
-  scale?: number;
-  useLocalGround?: boolean;
+  anchor: [number, number];
+  maxDist?: number;
+  children: React.ReactNode;
 }) {
-  const y = useLocalGround ? 0 : getTerrainHeight(position[0], position[1]);
-  return (
-    <group position={[position[0], y, position[1]]} rotation={[0, rotation, 0]} scale={scale}>
-      {/* Stone foundation */}
-      <InkBox size={[7.6, 0.7, 5.4]} position={[0, 0.35, 0]} color="#4b5563" outline={0.05} />
-      {/* Cream plaster upper walls */}
-      <InkBox size={[7.2, 3.8, 5.0]} position={[0, 2.55, 0]} color="#ebe7dc" outline={0.06} />
-      {/* Dark wooden roof */}
-      <group position={[0, 5.15, 0]}>
-        <InkBox size={[8.6, 0.36, 3.6]} position={[0, 0.48, 1.32]} rotation={[0.52, 0, 0]} color="#3a4c63" outline={0.06} />
-        <InkBox size={[8.6, 0.36, 3.6]} position={[0, 0.48, -1.32]} rotation={[-0.52, 0, 0]} color="#314156" outline={0.06} />
-        <InkBox size={[8.7, 0.28, 0.45]} position={[0, 1.28, 0]} color="#222e3d" outline={0.04} />
-      </group>
-      {/* Front Door */}
-      <InkBox size={[1.15, 2.0, 0.16]} position={[0, 1.65, 2.52]} color="#201815" outline={0.03} />
-      {/* Glowing Amber Windows (exact echo of pranaybisht.com cottage!) */}
-      {[-2.2, 2.2].map((wx, i) => (
-        <group key={i} position={[wx, 2.9, 2.53]}>
-          <InkBox size={[1.05, 1.05, 0.14]} color="#171717" outline={0.025} />
-          <mesh position={[0, 0, 0.08]}>
-            <planeGeometry args={[0.76, 0.76]} />
-            <meshBasicMaterial color="#fde068" />
-          </mesh>
-        </group>
-      ))}
-      {[-1.5, 1.5].map((wx, i) => (
-        <group key={i} position={[wx, 2.9, -2.53]} rotation={[0, Math.PI, 0]}>
-          <InkBox size={[0.98, 0.98, 0.14]} color="#171717" outline={0.025} />
-          <mesh position={[0, 0, 0.08]}>
-            <planeGeometry args={[0.72, 0.72]} />
-            <meshBasicMaterial color="#fde068" />
-          </mesh>
-        </group>
-      ))}
-      {/* Potted marigolds */}
-      {[-1.5, 1.5].map((px, i) => (
-        <group key={i} position={[px, 0.4, 3.05]}>
-          <InkCylinder args={[0.32, 0.24, 0.6, 7]} color="#b45309" outline={0.03} />
-          <InkSphere radius={0.34} position={[0, 0.46, 0]} color="#f97316" outline={0.03} />
-        </group>
-      ))}
-    </group>
-  );
+  const grpRef = useRef<THREE.Group>(null);
+  const accumRef = useRef(0);
+
+  useFrame((_, rawDelta) => {
+    accumRef.current += rawDelta;
+    if (accumRef.current < 0.3) return;
+    accumRef.current = 0;
+    if (!grpRef.current) return;
+    const d = Math.hypot(livePlayer.x - anchor[0], livePlayer.z - anchor[1]);
+    grpRef.current.visible = d <= maxDist;
+  });
+
+  return <group ref={grpRef}>{children}</group>;
 }
 
-// Retro glowing Selfie Booth Kiosk + "TAKE A COOL SELFIE" signboard (both road-cleared!)
-function SelfieBoothProp() {
-  const openBooth = usePortfolioStore((s) => s.setSelfieBoothOpen);
-  const bx = LANDMARK_LAYOUT.selfieBooth[0];
-  const bz = LANDMARK_LAYOUT.selfieBooth[1];
-  const y = getTerrainHeight(bx, bz);
-  const sx = LANDMARK_LAYOUT.selfieSign[0];
-  const sz = LANDMARK_LAYOUT.selfieSign[1];
-  const sy = getTerrainHeight(sx, sz);
-  const marqueeTex = useMemo(() => makeMarqueeTexture('SELFIE BOOTH', '#b91c1c', '#ffffff'), []);
-  const signTex = useMemo(
-    () =>
-      makeSignTexture(['TAKE A', 'COOL SELFIE', '[ E / CLICK ]'], {
-        bg: '#0c0c0d',
-        fg: '#ffffff',
-        subColor: '#facc15',
-        border: '#f5f5f5',
-        fontSize: 54,
-        subFontSize: 40,
-      }),
-    []
-  );
-
-  useEffect(() => () => {
-    marqueeTex.dispose();
-    signTex.dispose();
-  }, [marqueeTex, signTex]);
-
-  return (
-    <group
-      onClick={(e) => {
-        e.stopPropagation();
-        openBooth(true);
-      }}
-    >
-      <group position={[bx, y, bz]} rotation={[0, 0.56, 0]}>
-        {/* Booth base */}
-        <InkBox size={[3.1, 0.35, 2.5]} position={[0, 0.18, 0]} color="#d4d4d8" outline={0.04} />
-        {/* Booth walls */}
-        <InkBox size={[2.9, 3.8, 2.2]} position={[0, 2.2, 0]} color="#f5f5f4" outline={0.055} />
-        {/* Red striped top awning */}
-        <InkBox size={[3.35, 0.55, 2.65]} position={[0, 4.35, 0.12]} color="#dc2626" outline={0.05} />
-        {/* Glowing marquee header */}
-        <mesh position={[0, 4.92, 1.15]}>
-          <planeGeometry args={[2.9, 0.72]} />
-          <meshBasicMaterial map={marqueeTex} />
-        </mesh>
-        <InkBox size={[3.05, 0.85, 0.24]} position={[0, 4.92, 1.0]} color="#18181b" outline={0.04} />
-        {/* Top camera emblem */}
-        <InkBox size={[1.1, 0.72, 0.52]} position={[0, 5.65, 0.2]} color="#1f2937" outline={0.04} />
-        <InkCylinder args={[0.26, 0.26, 0.22, 12]} position={[0, 5.65, 0.5]} rotation={[Math.PI / 2, 0, 0]} color="#38bdf8" outline={0.03} />
-        {/* Curtain doorway */}
-        <InkBox size={[1.45, 2.75, 0.14]} position={[0, 1.7, 1.12]} color="#1f2937" outline={0.03} />
-        <mesh position={[0, 1.7, 1.21]}>
-          <planeGeometry args={[1.18, 2.48]} />
-          <meshBasicMaterial color="#b91c1c" />
-        </mesh>
-      </group>
-
-      {/* Signboard placed cleanly BESIDE the road (zero camera or path blocking!) */}
-      <group position={[sx, sy, sz]} rotation={[0, 0.52, 0]}>
-        <InkCylinder args={[0.1, 0.1, 3.0, 6]} position={[-1.0, 1.5, 0]} color="#1a1a1a" outline={0.02} />
-        <InkCylinder args={[0.1, 0.1, 3.0, 6]} position={[1.0, 1.5, 0]} color="#1a1a1a" outline={0.02} />
-        <InkBox size={[2.75, 1.75, 0.22]} position={[0, 2.2, 0]} color="#111111" outline={0.04} />
-        <mesh position={[0, 2.2, 0.12]}>
-          <planeGeometry args={[2.55, 1.55]} />
-          <meshBasicMaterial map={signTex} />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
-// Chapter 01 — Introduction (Ichalkaranji / Sahyadri peak + Indian milestone + prayer flags + cow + welcome board)
-// Every prop reads directly from LANDMARK_LAYOUT so ALL walking routes stay 100% unobstructed!
+// Chapter 01 — Introduction (3-tier stepped earth terrace + hill shrine + stacked cottage + cow + signs)
 function Chapter01Diorama() {
   const milestoneTex = useMemo(() => makeMilestoneTexture(), []);
   const welcomeTex = useMemo(
@@ -193,12 +108,15 @@ function Chapter01Diorama() {
     []
   );
 
-  useEffect(() => () => {
-    milestoneTex.dispose();
-    welcomeTex.dispose();
+  useEffect(() => {
+    return () => {
+      milestoneTex.dispose();
+      welcomeTex.dispose();
+    };
   }, [milestoneTex, welcomeTex]);
 
-  const cot = LANDMARK_LAYOUT.ch1Cottage;
+  const ter = LANDMARK_LAYOUT.ch1Terrace;
+  const cot = LANDMARK_LAYOUT.ch1CottageMain;
   const mil = LANDMARK_LAYOUT.ch1Milestone;
   const wel = LANDMARK_LAYOUT.ch1Welcome;
   const pk = LANDMARK_LAYOUT.ch1Peak;
@@ -206,8 +124,18 @@ function Chapter01Diorama() {
 
   return (
     <group>
-      <Cottage position={cot} rotation={0.85} scale={1.0} />
-      {/* Indian Yellow/White Milestone: 0 km ICHALKARANJI (east shoulder) */}
+      <SteppedEarthTerrace position={ter} />
+      <StackedCottage
+        position={cot}
+        rotation={0.72}
+        scale={0.96}
+        roofColor="#34475e"
+        annexSide="left"
+        width={6.4}
+        depth={4.8}
+      />
+
+      {/* Indian Yellow/White Milestone: 0 km ICHALKARANJI */}
       <group position={[mil[0], getTerrainHeight(mil[0], mil[1]), mil[1]]} rotation={[0, -0.35, 0]}>
         <InkBox size={[1.6, 2.0, 0.55]} position={[0, 1.0, 0]} color="#f8f8f5" outline={0.045} />
         <mesh position={[0, 1.0, 0.29]}>
@@ -215,7 +143,8 @@ function Chapter01Diorama() {
           <meshBasicMaterial map={milestoneTex} />
         </mesh>
       </group>
-      {/* Welcome Sign (east side of road, clear of walking path!) */}
+
+      {/* Welcome Sign */}
       <group position={[wel[0], getTerrainHeight(wel[0], wel[1]), wel[1]]} rotation={[0, -0.25, 0]}>
         <InkCylinder args={[0.12, 0.12, 4.2, 6]} position={[-2.1, 2.1, 0]} color="#1f2937" outline={0.03} />
         <InkCylinder args={[0.12, 0.12, 4.2, 6]} position={[2.1, 2.1, 0]} color="#1f2937" outline={0.03} />
@@ -225,22 +154,31 @@ function Chapter01Diorama() {
           <meshBasicMaterial map={welcomeTex} />
         </mesh>
       </group>
-      {/* Snow-capped mini mountain peak with grounded rocky skirt + red climber flag */}
-      <group position={[pk[0], getTerrainHeight(pk[0], pk[1]) - 1.2, pk[1]]}>
-        <InkCone args={[11.2, 5.2, 7]} position={[0, 2.2, 0]} color="#4a5d3b" outline={0.07} />
-        <InkCone args={[8.0, 14.5, 6]} position={[0, 7.2, 0]} color="#3a332d" outline={0.09} />
-        <InkCone args={[3.5, 5.6, 6]} position={[0, 11.4, 0]} color="#f1f5f9" outline={0.06} />
-        <InkCylinder args={[0.08, 0.08, 2.2, 6]} position={[0, 14.8, 0]} color="#111111" outline={0.02} />
-        <InkBox size={[1.1, 0.65, 0.08]} position={[0.55, 15.5, 0]} color="#dc2626" outline={0.02} />
+
+      {/* Sahyadri snow-capped peak behind stepped terrace + prayer flags */}
+      <group position={[pk[0], getTerrainHeight(pk[0], pk[1]) - 1.4, pk[1]]}>
+        <InkCone args={[13.2, 6.2, 7]} position={[0, 2.6, 0]} color="#4a5d3b" outline={0.07} />
+        <InkCone args={[9.4, 17.5, 6]} position={[0, 8.6, 0]} color="#3a332d" outline={0.09} />
+        <InkCone args={[4.0, 6.8, 6]} position={[0, 13.8, 0]} color="#f1f5f9" outline={0.06} />
+        <InkCylinder args={[0.08, 0.08, 2.4, 6]} position={[0, 17.8, 0]} color="#111111" outline={0.02} />
+        <InkBox size={[1.25, 0.72, 0.08]} position={[0.62, 18.6, 0]} color="#dc2626" outline={0.02} />
       </group>
-      {/* Prayer flags strung high near the mountain peak */}
+
+      {/* Prayer flags strung high near peak */}
       {[-3.2, -2.1, -1.0, 0.1, 1.2, 2.3].map((px, i) => {
         const flagCols = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ffffff', '#f97316'];
         return (
-          <InkBox key={i} size={[0.55, 0.48, 0.05]} position={[pk[0] + px - 2.6, getTerrainHeight(pk[0], pk[1]) + 6.0 - Math.abs(i - 2.5) * 0.12, pk[1] + 5.2]} color={flagCols[i]} outline={0.02} />
+          <InkBox
+            key={i}
+            size={[0.55, 0.48, 0.05]}
+            position={[pk[0] + px - 1.2, getTerrainHeight(pk[0], pk[1]) + 7.2 - Math.abs(i - 2.5) * 0.14, pk[1] + 7.0]}
+            color={flagCols[i]}
+            outline={0.02}
+          />
         );
       })}
-      {/* Friendly spotted low-poly cow grazing on the west meadow */}
+
+      {/* Friendly spotted low-poly cow */}
       <group position={[cow[0], getTerrainHeight(cow[0], cow[1]), cow[1]]} rotation={[0, 0.65, 0]}>
         <InkBox size={[1.8, 1.05, 0.95]} position={[0, 1.15, 0]} color="#fafaf9" outline={0.04} />
         <InkBox size={[0.65, 0.52, 0.98]} position={[0.15, 1.25, 0]} color="#854d0e" outline={0} />
@@ -249,143 +187,84 @@ function Chapter01Diorama() {
           <InkBox key={i} size={[0.2, 0.72, 0.2]} position={[lx, 0.36, lz]} color="#e7e5e4" outline={0.025} />
         ))}
       </group>
+      <GardenLantern position={[mil[0] + 2.8, mil[1] + 2.4]} />
     </group>
   );
 }
 
-// Chapter 02 — About Me & Education (DKTE Brick Clock-Tower + Basketball Court + Archway + Parked Auto-Rickshaw!)
-// ALL structures sit cleanly beside the walking route with a designated concrete parking bay for the auto-rickshaw.
-function Chapter02Diorama() {
-  const brickTex = useMemo(() => makeBrickTexture('#a5332b'), []);
-  const archTex = useMemo(
-    () =>
-      makeSignTexture(["DKTE SOCIETY'S", 'B.TECH AI & ML', 'CGPA 7.3 / 10'], {
-        bg: '#b91c1c',
-        fg: '#fef3c7',
-        subColor: '#ffffff',
-        border: '#facc15',
-        fontSize: 42,
-        subFontSize: 34,
-      }),
-    []
-  );
-  const signTex = useMemo(
-    () =>
-      makeSignTexture(['ICHALKARANJI ←', 'B.TECH AIML →'], {
-        bg: '#1c1917',
-        fg: '#facc15',
-        subColor: '#ffffff',
-        border: '#facc15',
-        fontSize: 42,
-        subFontSize: 38,
-      }),
-    []
-  );
-
-  useEffect(() => () => {
-    brickTex.dispose();
-    archTex.dispose();
-    signTex.dispose();
-  }, [brickTex, archTex, signTex]);
-
-  const bld = LANDMARK_LAYOUT.ch2Building;
-  const crt = LANDMARK_LAYOUT.ch2Court;
-  const arc = LANDMARK_LAYOUT.ch2Arch;
-  const rk = LANDMARK_LAYOUT.ch2Rickshaw;
-  const sg = LANDMARK_LAYOUT.ch2Signpost;
-
+// AREA 03 — Sahyadri Residential Village (5 distinct non-repetitive stylized houses + well + lanterns!)
+function ResidentialVillage() {
   return (
-    <group>
-      {/* Main DKTE Brick Academic Building (west campus courtyard, clear of road!) */}
-      <group position={[bld[0], getTerrainHeight(bld[0], bld[1]), bld[1]]} rotation={[0, 0.92, 0]}>
-        <InkBox size={[11, 5.2, 5.5]} position={[0, 2.6, 0]} color="#c94b42" map={brickTex} outline={0.07} />
-        <InkBox size={[11.6, 0.7, 6.1]} position={[0, 5.5, 0]} color="#1f2937" outline={0.055} />
-        {/* Clock tower */}
-        <InkBox size={[2.8, 3.6, 2.8]} position={[0, 7.2, 0]} color="#f5f5dc" outline={0.06} />
-        <InkCone args={[2.3, 2.6, 4]} position={[0, 10.3, 0]} rotation={[0, Math.PI / 4, 0]} color="#1e3a8a" outline={0.06} />
-        <mesh position={[0, 7.3, 1.44]}>
-          <circleGeometry args={[0.85, 16]} />
-          <meshBasicMaterial color="#ffffff" />
-        </mesh>
-        {/* Glowing classroom windows */}
-        {[-3.6, -1.8, 1.8, 3.6].map((wx, i) => (
-          <mesh key={i} position={[wx, 3.1, 2.79]}>
-            <planeGeometry args={[0.95, 1.3]} />
-            <meshBasicMaterial color="#fde068" />
-          </mesh>
-        ))}
-        {/* Door portico */}
-        <InkBox size={[2.4, 2.6, 0.5]} position={[0, 1.3, 2.75]} color="#1e293b" outline={0.04} />
-      </group>
-
-      {/* Orange Basketball Half-Court (west plaza right in front of DKTE building) */}
-      <group position={[crt[0], getTerrainHeight(crt[0], crt[1]) + 0.06, crt[1]]} rotation={[0, 0.85, 0]}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[7.4, 5.2]} />
-          <meshLambertMaterial color="#ea580c" />
-        </mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-          <ringGeometry args={[1.05, 1.2, 24]} />
-          <meshBasicMaterial color="#ffffff" />
-        </mesh>
-        <InkCylinder args={[0.1, 0.1, 3.4, 6]} position={[3.6, 1.7, 0]} color="#334155" outline={0.025} />
-        <InkBox size={[0.14, 1.2, 1.8]} position={[3.4, 3.1, 0]} color="#ffffff" outline={0.025} />
-      </group>
-
-      {/* Iconic Red Entrance Archway: DKTE AI & ML (framing campus entry BESIDE the road!) */}
-      <group position={[arc[0], getTerrainHeight(arc[0], arc[1]), arc[1]]} rotation={[0, LANDMARK_LAYOUT.ch2ArchRot, 0]}>
-        <InkBox size={[1.1, 5.2, 1.1]} position={[-3.2, 2.6, 0]} color="#b91c1c" outline={0.05} />
-        <InkBox size={[1.1, 5.2, 1.1]} position={[3.2, 2.6, 0]} color="#b91c1c" outline={0.05} />
-        <InkBox size={[7.8, 1.85, 1.35]} position={[0, 5.2, 0]} color="#b91c1c" outline={0.055} />
-        <mesh position={[0, 5.2, 0.7]}>
-          <planeGeometry args={[6.9, 1.5]} />
-          <meshBasicMaterial map={archTex} />
-        </mesh>
-        <mesh position={[0, 5.2, -0.7]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[6.9, 1.5]} />
-          <meshBasicMaterial map={archTex} />
-        </mesh>
-      </group>
-
-      {/* Designated Concrete Parking Bay + Parked Indian Auto-Rickshaw (completely off the road!) */}
-      <group position={[rk[0], getTerrainHeight(rk[0], rk[1]), rk[1]]} rotation={[0, 0.85, 0]}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]} receiveShadow>
-          <planeGeometry args={[3.4, 4.6]} />
-          <meshLambertMaterial color="#52525b" />
-        </mesh>
-        {/* Crisp white parking bay border stripes */}
-        {[-1.55, 1.55].map((lx, i) => (
-          <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[lx, 0.07, 0]}>
-            <planeGeometry args={[0.14, 4.3]} />
-            <meshBasicMaterial color="#f4f4f5" />
-          </mesh>
-        ))}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.07, -2.1]}>
-          <planeGeometry args={[3.24, 0.14]} />
-          <meshBasicMaterial color="#f4f4f5" />
-        </mesh>
-        {/* Auto-Rickshaw */}
-        <InkBox size={[1.6, 1.1, 2.7]} position={[0, 0.85, 0]} color="#16a34a" outline={0.04} />
-        <InkBox size={[1.55, 1.05, 2.3]} position={[0, 1.75, 0.1]} color="#facc15" outline={0.04} />
-        <InkCylinder args={[0.35, 0.35, 0.22, 10]} position={[0, 0.35, -1.1]} rotation={[0, 0, Math.PI / 2]} color="#111111" outline={0.02} />
-        <InkCylinder args={[0.35, 0.35, 0.22, 10]} position={[-0.78, 0.35, 0.9]} rotation={[0, 0, Math.PI / 2]} color="#111111" outline={0.02} />
-        <InkCylinder args={[0.35, 0.35, 0.22, 10]} position={[0.78, 0.35, 0.9]} rotation={[0, 0, Math.PI / 2]} color="#111111" outline={0.02} />
-      </group>
-
-      {/* Directional Signpost (east road shoulder, clear of path!) */}
-      <group position={[sg[0], getTerrainHeight(sg[0], sg[1]), sg[1]]} rotation={[0, -0.55, 0]}>
-        <InkCylinder args={[0.12, 0.14, 3.6, 6]} position={[0, 1.8, 0]} color="#3e2723" outline={0.03} />
-        <InkBox size={[3.8, 1.35, 0.18]} position={[0, 2.8, 0]} color="#111111" outline={0.04} />
-        <mesh position={[0, 2.8, 0.11]}>
-          <planeGeometry args={[3.55, 1.15]} />
-          <meshBasicMaterial map={signTex} />
-        </mesh>
-      </group>
-    </group>
+    <DioramaZone anchor={[-70, 22]} maxDist={235}>
+      <StackedCottage
+        position={LANDMARK_LAYOUT.villageHouse1}
+        rotation={0.32}
+        scale={0.94}
+        upperColor="#c9c3b6"
+        lowerColor="#64584c"
+        roofColor="#7c3424"
+        roofUnderside="#421a11"
+        annexSide="right"
+        width={6.4}
+        depth={4.8}
+      />
+      <StackedCottage
+        position={LANDMARK_LAYOUT.villageHouse2}
+        rotation={-0.48}
+        scale={1.06}
+        upperColor="#d2ccbf"
+        lowerColor="#575148"
+        roofColor="#34475e"
+        roofUnderside="#1b2636"
+        annexSide="left"
+        width={7.2}
+        depth={5.2}
+      />
+      <StackedCottage
+        position={LANDMARK_LAYOUT.villageHouse3}
+        rotation={1.1}
+        scale={0.98}
+        upperColor="#dfd7c3"
+        lowerColor="#6b5646"
+        roofColor="#2d573d"
+        roofUnderside="#162e1f"
+        annexSide="none"
+        width={6.0}
+        depth={5.2}
+      />
+      <StackedCottage
+        position={LANDMARK_LAYOUT.villageHouse4}
+        rotation={2.65}
+        scale={1.02}
+        upperColor="#c4beb2"
+        lowerColor="#554d44"
+        roofColor="#394c68"
+        roofUnderside="#1a2434"
+        annexSide="right"
+        width={6.8}
+        depth={4.6}
+      />
+      <StackedCottage
+        position={LANDMARK_LAYOUT.villageHouse5}
+        rotation={-1.15}
+        scale={0.88}
+        upperColor="#dbd3c2"
+        lowerColor="#615246"
+        roofColor="#854229"
+        roofUnderside="#452113"
+        annexSide="left"
+        width={5.8}
+        depth={4.4}
+      />
+      <VillageWell position={LANDMARK_LAYOUT.villageWell} />
+      <GardenLantern position={[-62, 26]} />
+      <GardenLantern position={[-76, 20]} />
+      <GardenLantern position={[-66, 33]} />
+    </DioramaZone>
   );
 }
 
-// Chapter 03 — Projects Expo (ALL props arranged north of the road in an open expo plaza!)
+// Chapter 03 — Projects Expo (Cream Domed Pavilion + real screenshot billboards + PuneBus + Quaddle + Giant Camera!)
 function Chapter03Diorama() {
   const fbThread = useMemo(() => makeBlueprintProjectTexture('THREADCOUNTY', 'OpenCV · FFT · Flask', '#22c55e'), []);
   const fbPune = useMemo(() => makeBlueprintProjectTexture('PUNEBUS', 'GTFS · Gemini AI · Maps', '#f59e0b'), []);
@@ -404,19 +283,23 @@ function Chapter03Diorama() {
     []
   );
 
-  const threadTex = useSafeTexture('/threadcountymain.png', fbThread);
-  const puneTex = useSafeTexture('/punebus1.png', fbPune);
-  const camTex = useSafeTexture('/camassis1.png', fbCam);
-  const notesTex = useSafeTexture('/notespathvmain.png', fbNotes);
+  const ch3Anchor = LANDMARK_LAYOUT.ch3Arch;
+  const threadTex = useProximityTexture('/threadcountymain.png', fbThread, ch3Anchor, 72);
+  const puneTex = useProximityTexture('/punebus1.png', fbPune, ch3Anchor, 72);
+  const camTex = useProximityTexture('/camassis1.png', fbCam, ch3Anchor, 72);
+  const notesTex = useProximityTexture('/notespathvmain.png', fbNotes, LANDMARK_LAYOUT.ch3Notes, 72);
 
-  useEffect(() => () => {
-    fbThread.dispose();
-    fbPune.dispose();
-    fbCam.dispose();
-    fbNotes.dispose();
-    headerTex.dispose();
+  useEffect(() => {
+    return () => {
+      fbThread.dispose();
+      fbPune.dispose();
+      fbCam.dispose();
+      fbNotes.dispose();
+      headerTex.dispose();
+    };
   }, [fbThread, fbPune, fbCam, fbNotes, headerTex]);
 
+  const pav = LANDMARK_LAYOUT.ch3Pavilion;
   const arch = LANDMARK_LAYOUT.ch3Arch;
   const notes = LANDMARK_LAYOUT.ch3Notes;
   const bus = LANDMARK_LAYOUT.ch3Bus;
@@ -424,22 +307,23 @@ function Chapter03Diorama() {
   const cam = LANDMARK_LAYOUT.ch3Camera;
 
   return (
-    <group>
-      {/* Central Expo Header Arch */}
+    <DioramaZone anchor={ch3Anchor} maxDist={255}>
+      <ExpoPavilion position={pav} />
+
+      {/* Central Expo Header Arch + Real Screenshot Billboards */}
       <group position={[arch[0], getTerrainHeight(arch[0], arch[1]), arch[1]]}>
-        <InkBox size={[10.5, 2.2, 0.7]} position={[0, 7.6, 0]} color="#0f172a" outline={0.06} />
+        <InkBox size={[11.2, 2.2, 0.7]} position={[0, 7.6, 0]} color="#0f172a" outline={0.06} />
         <mesh position={[0, 7.6, 0.38]}>
-          <planeGeometry args={[9.8, 1.8]} />
+          <planeGeometry args={[10.4, 1.8]} />
           <meshBasicMaterial map={headerTex} />
         </mesh>
-        <InkCylinder args={[0.25, 0.3, 8.2, 8]} position={[-4.6, 4.1, 0]} color="#1e293b" outline={0.04} />
-        <InkCylinder args={[0.25, 0.3, 8.2, 8]} position={[4.6, 4.1, 0]} color="#1e293b" outline={0.04} />
+        <InkCylinder args={[0.25, 0.3, 8.2, 8]} position={[-4.9, 4.1, 0]} color="#1e293b" outline={0.04} />
+        <InkCylinder args={[0.25, 0.3, 8.2, 8]} position={[4.9, 4.1, 0]} color="#1e293b" outline={0.04} />
 
-        {/* Real Screenshot Billboards */}
         {[
-          { x: -6.2, z: 2.2, rot: 0.25, tex: threadTex, border: '#22c55e' },
-          { x: 0, z: 0.5, rot: 0, tex: puneTex, border: '#f59e0b' },
-          { x: 6.2, z: 2.2, rot: -0.25, tex: camTex, border: '#ec4899' },
+          { x: -6.4, z: 2.4, rot: 0.25, tex: threadTex, border: '#22c55e' },
+          { x: 0, z: 0.8, rot: 0, tex: puneTex, border: '#f59e0b' },
+          { x: 6.4, z: 2.4, rot: -0.25, tex: camTex, border: '#ec4899' },
         ].map((b, i) => (
           <group key={i} position={[b.x, 3.6, b.z]} rotation={[0, b.rot, 0]}>
             <InkBox size={[5.2, 3.4, 0.32]} color={b.border} outline={0.055} />
@@ -462,7 +346,7 @@ function Chapter03Diorama() {
         </mesh>
       </group>
 
-      {/* Mini 3D PMPML PuneBus Vehicle Prop (off the road in expo plaza!) */}
+      {/* Mini 3D PMPML PuneBus Vehicle */}
       <group position={[bus[0], getTerrainHeight(bus[0], bus[1]), bus[1]]} rotation={[0, 0.45, 0]}>
         <InkBox size={[2.2, 2.0, 5.4]} position={[0, 1.45, 0]} color="#f59e0b" outline={0.05} />
         <InkBox size={[2.22, 0.6, 5.42]} position={[0, 1.0, 0]} color="#16a34a" outline={0} />
@@ -472,7 +356,7 @@ function Chapter03Diorama() {
         ))}
       </group>
 
-      {/* Mini 3D Quaddle Quadruped Robot Dog Prop (off the road in expo plaza!) */}
+      {/* Mini 3D Quaddle Quadruped Robot Dog */}
       <group position={[quad[0], getTerrainHeight(quad[0], quad[1]), quad[1]]} rotation={[0, 0.35, 0]}>
         <InkBox size={[1.1, 0.55, 1.65]} position={[0, 0.85, 0]} color="#e2e8f0" outline={0.035} />
         <InkBox size={[0.72, 0.48, 0.55]} position={[0, 1.25, 0.8]} color="#1e293b" outline={0.03} />
@@ -489,34 +373,24 @@ function Chapter03Diorama() {
         ))}
       </group>
 
-      {/* Giant Stylized Retro Camera (off the road in expo plaza!) */}
+      {/* Giant Stylized Retro Camera */}
       <group position={[cam[0], getTerrainHeight(cam[0], cam[1]), cam[1]]} rotation={[0, -0.55, 0]}>
         <InkBox size={[3.6, 2.3, 1.55]} position={[0, 1.35, 0]} color="#1f2937" outline={0.06} />
         <InkBox size={[1.2, 0.55, 0.85]} position={[0, 2.65, 0]} color="#374151" outline={0.04} />
         <InkCylinder args={[0.88, 0.96, 0.95, 16]} position={[0, 1.35, 1.05]} rotation={[Math.PI / 2, 0, 0]} color="#111827" outline={0.05} />
         <InkCylinder args={[0.62, 0.62, 0.12, 16]} position={[0, 1.35, 1.56]} rotation={[Math.PI / 2, 0, 0]} color="#38bdf8" outline={0.02} />
       </group>
-    </group>
+    </DioramaZone>
   );
 }
 
-// Chapter 04 — Experience & Leadership (Yellow Tower Crane + Glowing Career Kiosks + Trophy Podium, all clear of road!)
+// Chapter 04 — Career District & Experience Site (Tower Crane + Site Office + Kiosks + Trophy Podium!)
 function Chapter04Diorama() {
   const craneArmRef = useRef<THREE.Group>(null);
-
   const kiosk1 = useMemo(() => makeKioskCardTexture('INTERNSHIP', 'SUNBEAM AI', '#22c55e', [60, 120, 165, 140, 195]), []);
   const kiosk2 = useMemo(() => makeKioskCardTexture('FREELANCE', 'TEXTILEGURU', '#f59e0b', [80, 130, 100, 175, 155]), []);
   const kiosk3 = useMemo(() => makeKioskCardTexture('CAMPUS LEAD', 'GOOGLE · GFG', '#3b82f6', [110, 150, 190, 170, 210]), []);
-  const wipTex = useMemo(
-    () =>
-      makeSignTexture(['WORK IN', 'PROGRESS'], {
-        bg: '#f59e0b',
-        fg: '#111111',
-        border: '#111111',
-        fontSize: 58,
-      }),
-    []
-  );
+  const wipTex = useMemo(() => makeSignTexture(['WORK IN', 'PROGRESS'], { bg: '#f59e0b', fg: '#111111', border: '#111111', fontSize: 58 }), []);
   const awardTex = useMemo(
     () =>
       makeSignTexture(['SHARK TANK WINNER', 'MANEDGE 2026', 'TEXQUEST · VASTRA'], {
@@ -530,12 +404,14 @@ function Chapter04Diorama() {
     []
   );
 
-  useEffect(() => () => {
-    kiosk1.dispose();
-    kiosk2.dispose();
-    kiosk3.dispose();
-    wipTex.dispose();
-    awardTex.dispose();
+  useEffect(() => {
+    return () => {
+      kiosk1.dispose();
+      kiosk2.dispose();
+      kiosk3.dispose();
+      wipTex.dispose();
+      awardTex.dispose();
+    };
   }, [kiosk1, kiosk2, kiosk3, wipTex, awardTex]);
 
   useFrame((state) => {
@@ -545,6 +421,7 @@ function Chapter04Diorama() {
   });
 
   const crn = LANDMARK_LAYOUT.ch4Crane;
+  const off = LANDMARK_LAYOUT.ch4Office;
   const k1 = LANDMARK_LAYOUT.ch4Kiosk1;
   const k2 = LANDMARK_LAYOUT.ch4Kiosk2;
   const k3 = LANDMARK_LAYOUT.ch4Kiosk3;
@@ -552,35 +429,46 @@ function Chapter04Diorama() {
   const wip = LANDMARK_LAYOUT.ch4Wip;
 
   return (
-    <group>
-      {/* Iconic Yellow Tower Crane */}
+    <DioramaZone anchor={crn} maxDist={255}>
+      <StackedCottage
+        position={off}
+        rotation={-0.62}
+        scale={0.96}
+        upperColor="#d9d4c9"
+        lowerColor="#4e525c"
+        roofColor="#b45309"
+        roofUnderside="#5c2804"
+        annexSide="none"
+        width={6.8}
+        depth={4.8}
+      />
+
       <group position={[crn[0], getTerrainHeight(crn[0], crn[1]), crn[1]]}>
-        <InkBox size={[1.1, 13.5, 1.1]} position={[0, 6.75, 0]} color="#eab308" outline={0.055} />
-        <group ref={craneArmRef} position={[0, 13.2, 0]}>
-          <InkBox size={[14.5, 0.9, 1.0]} position={[-3.5, 0, 0]} color="#facc15" outline={0.055} />
-          <InkBox size={[2.2, 1.4, 1.6]} position={[3.2, -0.3, 0]} color="#1f2937" outline={0.05} />
-          <InkCylinder args={[0.05, 0.05, 5.2, 5]} position={[-8.8, -2.9, 0]} color="#111111" outline={0} />
-          <InkBox size={[0.7, 0.4, 0.7]} position={[-8.8, -5.6, 0]} color="#dc2626" outline={0.03} />
+        <InkBox size={[1.15, 16.5, 1.15]} position={[0, 8.25, 0]} color="#eab308" outline={0.055} />
+        <group ref={craneArmRef} position={[0, 16.0, 0]}>
+          <InkBox size={[17.5, 0.95, 1.05]} position={[-4.2, 0, 0]} color="#facc15" outline={0.055} />
+          <InkBox size={[2.4, 1.5, 1.7]} position={[3.8, -0.3, 0]} color="#1f2937" outline={0.05} />
+          <InkCylinder args={[0.05, 0.05, 6.2, 5]} position={[-10.2, -3.4, 0]} color="#111111" outline={0} />
+          <InkBox size={[0.8, 0.45, 0.8]} position={[-10.2, -6.6, 0]} color="#dc2626" outline={0.03} />
         </group>
       </group>
 
-      {/* Three Glowing Phone-Style Career Kiosks */}
       {[
-        { pos: k1, rot: 0.28, tex: kiosk1 },
-        { pos: k2, rot: -0.05, tex: kiosk2 },
-        { pos: k3, rot: -0.38, tex: kiosk3 },
+        { pos: k1, rot: 0.28, tex: kiosk1, awning: '#16a34a' },
+        { pos: k2, rot: -0.05, tex: kiosk2, awning: '#d97706' },
+        { pos: k3, rot: -0.38, tex: kiosk3, awning: '#2563eb' },
       ].map((k, i) => (
         <group key={i} position={[k.pos[0], getTerrainHeight(k.pos[0], k.pos[1]), k.pos[1]]} rotation={[0, k.rot, 0]}>
-          <InkCylinder args={[1.5, 1.7, 0.4, 12]} position={[0, 0.2, 0]} color="#334155" outline={0.04} />
-          <InkBox size={[2.6, 4.4, 0.42]} position={[0, 2.55, 0]} color="#111827" outline={0.055} />
-          <mesh position={[0, 2.55, 0.23]}>
-            <planeGeometry args={[2.28, 3.92]} />
+          <InkCylinder args={[1.6, 1.85, 0.42, 12]} position={[0, 0.21, 0]} color="#334155" outline={0.04} />
+          <InkBox size={[2.75, 4.5, 0.5]} position={[0, 2.6, 0]} color="#111827" outline={0.055} />
+          <InkBox size={[3.15, 0.34, 1.45]} position={[0, 4.98, 0.22]} color={k.awning} outline={0.04} />
+          <mesh position={[0, 2.6, 0.27]}>
+            <planeGeometry args={[2.35, 3.98]} />
             <meshBasicMaterial map={k.tex} />
           </mesh>
         </group>
       ))}
 
-      {/* Golden Trophy Podium */}
       <group position={[pod[0], getTerrainHeight(pod[0], pod[1]), pod[1]]} rotation={[0, -0.45, 0]}>
         <InkBox size={[4.2, 0.8, 2.2]} position={[0, 0.4, 0]} color="#1e293b" outline={0.045} />
         <InkCylinder args={[0.7, 0.42, 0.9, 10]} position={[0, 1.4, 0]} color="#facc15" outline={0.04} />
@@ -592,7 +480,6 @@ function Chapter04Diorama() {
         </mesh>
       </group>
 
-      {/* Construction Sign */}
       <group position={[wip[0], getTerrainHeight(wip[0], wip[1]), wip[1]]} rotation={[0, -0.6, 0]}>
         <InkBox size={[3.2, 1.6, 0.2]} position={[0, 2.1, 0]} color="#111111" outline={0.04} />
         <mesh position={[0, 2.1, 0.12]}>
@@ -601,11 +488,11 @@ function Chapter04Diorama() {
         </mesh>
         <InkCylinder args={[0.1, 0.1, 2.0, 6]} position={[0, 1.0, 0]} color="#1f2937" outline={0.02} />
       </group>
-    </group>
+    </DioramaZone>
   );
 }
 
-// Chapter 05 — Skills Lab (Neon AI City + Giant Controller + Orbiting Skill Totems, shifted east clear of road!)
+// Chapter 05 — Neon AI Metropolis & Skills Lab (4 stepped skyline towers + giant controller + orbiting totems!)
 function Chapter05Diorama() {
   const orbitRef = useRef<THREE.Group>(null);
   const aiTex = useMemo(
@@ -625,63 +512,80 @@ function Chapter05Diorama() {
     []
   );
 
-  useEffect(() => () => {
-    aiTex.dispose();
-    skillTextures.forEach((t) => t.dispose());
+  useEffect(() => {
+    return () => {
+      aiTex.dispose();
+      skillTextures.forEach((t) => t.dispose());
+    };
   }, [aiTex, skillTextures]);
 
   useFrame((state) => {
-    if (orbitRef.current) {
-      orbitRef.current.rotation.y = state.clock.elapsedTime * 0.32;
-    }
+    if (orbitRef.current) orbitRef.current.rotation.y = state.clock.elapsedTime * 0.32;
   });
 
   const ctl = LANDMARK_LAYOUT.ch5Controller;
   const sky = LANDMARK_LAYOUT.ch5Skyscrapers;
 
   return (
-    <group>
-      {/* Giant Stylized Game Controller Monolith */}
-      <group position={[ctl[0], getTerrainHeight(ctl[0], ctl[1]) + 2.1, ctl[1]]} rotation={[0, -0.95, 0]}>
-        <InkBox size={[4.6, 2.2, 1.1]} color="#e2e8f0" outline={0.06} />
-        <InkCylinder args={[0.95, 0.95, 1.1, 14]} position={[-2.2, -0.7, 0]} rotation={[Math.PI / 2, 0, 0]} color="#cbd5e1" outline={0.05} />
-        <InkCylinder args={[0.95, 0.95, 1.1, 14]} position={[2.2, -0.7, 0]} rotation={[Math.PI / 2, 0, 0]} color="#cbd5e1" outline={0.05} />
-        <InkBox size={[0.85, 0.25, 0.24]} position={[-1.3, 0.1, 0.62]} color="#111111" outline={0.02} />
-        <InkBox size={[0.25, 0.85, 0.24]} position={[-1.3, 0.1, 0.62]} color="#111111" outline={0.02} />
-        {[
-          { p: [1.3, 0.42, 0.62] as [number, number, number], c: '#facc15' },
-          { p: [1.3, -0.22, 0.62] as [number, number, number], c: '#22c55e' },
-          { p: [0.96, 0.1, 0.62] as [number, number, number], c: '#3b82f6' },
-          { p: [1.64, 0.1, 0.62] as [number, number, number], c: '#ef4444' },
-        ].map((btn, i) => (
-          <mesh key={i} position={btn.p} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.19, 0.19, 0.22, 10]} />
-            <meshBasicMaterial color={btn.c} />
-          </mesh>
-        ))}
+    <DioramaZone anchor={ctl} maxDist={260}>
+      {/* Raised octagonal dais + Giant Controller Monolith */}
+      <group position={[ctl[0], getTerrainHeight(ctl[0], ctl[1]), ctl[1]]}>
+        <InkCylinder args={[3.4, 3.8, 0.5, 8]} position={[0, 0.25, 0]} color="#1e1b4b" outline={0.045} />
+        <group position={[0, 2.45, 0]} rotation={[0, -0.95, 0]}>
+          <InkBox size={[4.6, 2.2, 1.1]} color="#e2e8f0" outline={0.06} />
+          <InkCylinder args={[0.95, 0.95, 1.1, 14]} position={[-2.2, -0.7, 0]} rotation={[Math.PI / 2, 0, 0]} color="#cbd5e1" outline={0.05} />
+          <InkCylinder args={[0.95, 0.95, 1.1, 14]} position={[2.2, -0.7, 0]} rotation={[Math.PI / 2, 0, 0]} color="#cbd5e1" outline={0.05} />
+          <InkBox size={[0.85, 0.25, 0.24]} position={[-1.3, 0.1, 0.62]} color="#111111" outline={0.02} />
+          <InkBox size={[0.25, 0.85, 0.24]} position={[-1.3, 0.1, 0.62]} color="#111111" outline={0.02} />
+          {[
+            { p: [1.3, 0.42, 0.62] as [number, number, number], c: '#facc15' },
+            { p: [1.3, -0.22, 0.62] as [number, number, number], c: '#22c55e' },
+            { p: [0.96, 0.1, 0.62] as [number, number, number], c: '#3b82f6' },
+            { p: [1.64, 0.1, 0.62] as [number, number, number], c: '#ef4444' },
+          ].map((btn, i) => (
+            <mesh key={i} position={btn.p} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.19, 0.19, 0.22, 10]} />
+              <meshBasicMaterial color={btn.c} />
+            </mesh>
+          ))}
+        </group>
       </group>
 
-      {/* Dark Neon Skyscrapers + Glowing AI Sign */}
+      {/* Stepped Multi-Tower Neon AI Skyline */}
       <group position={[sky[0], getTerrainHeight(sky[0], sky[1]), sky[1]]} rotation={[0, -1.1, 0]}>
-        <InkBox size={[4.2, 11.2, 3.8]} position={[-2.5, 5.6, 0]} color="#111827" outline={0.06} />
-        <InkBox size={[3.8, 8.6, 3.4]} position={[2.8, 4.3, 0.8]} color="#1e1b4b" outline={0.06} />
-        <mesh position={[-2.5, 6.2, 1.98]}>
-          <planeGeometry args={[3.6, 2.2]} />
+        <InkBox size={[4.6, 12.6, 4.0]} position={[-3.2, 6.3, 0]} color="#111827" outline={0.06} />
+        <InkBox size={[3.2, 2.8, 2.8]} position={[-3.2, 13.8, 0]} color="#1e293b" outline={0.045} />
+        <InkCylinder args={[0.08, 0.12, 3.2, 6]} position={[-3.2, 16.6, 0]} color="#e879f9" outline={0.02} />
+
+        <InkBox size={[4.2, 9.8, 3.8]} position={[2.8, 4.9, 1.0]} color="#1e1b4b" outline={0.06} />
+        <InkBox size={[3.0, 2.2, 2.8]} position={[2.8, 10.8, 1.0]} color="#312e81" outline={0.04} />
+
+        <InkBox size={[3.6, 7.6, 3.2]} position={[7.4, 3.8, -1.4]} color="#0f172a" outline={0.055} />
+        <InkBox size={[3.4, 6.8, 3.0]} position={[-7.8, 3.4, -1.8]} color="#172554" outline={0.055} />
+
+        <mesh position={[-3.2, 7.4, 2.04]}>
+          <planeGeometry args={[3.9, 2.3]} />
           <meshBasicMaterial map={aiTex} />
         </mesh>
-        {[2.4, 4.0, 7.6, 9.2].map((wy, i) => (
-          <mesh key={i} position={[-2.5, wy, 1.94]}>
-            <planeGeometry args={[2.8, 0.25]} />
+        {[2.4, 4.0, 9.6, 11.4].map((wy, i) => (
+          <mesh key={i} position={[-3.2, wy, 2.03]}>
+            <planeGeometry args={[3.1, 0.25]} />
             <meshBasicMaterial color={i % 2 === 0 ? '#22d3ee' : '#e879f9'} />
           </mesh>
         ))}
+        {[2.6, 4.4, 6.2, 8.0].map((wy, i) => (
+          <mesh key={`b-${i}`} position={[2.8, wy, 2.93]}>
+            <planeGeometry args={[2.8, 0.22]} />
+            <meshBasicMaterial color={i % 2 === 0 ? '#38bdf8' : '#a855f7'} />
+          </mesh>
+        ))}
       </group>
 
-      {/* Orbiting Interactive Skill Totem Cubes! */}
-      <group ref={orbitRef} position={[ctl[0], getTerrainHeight(ctl[0], ctl[1]) + 4.8, ctl[1]]}>
+      {/* Orbiting Interactive Skill Totem Cubes */}
+      <group ref={orbitRef} position={[ctl[0], getTerrainHeight(ctl[0], ctl[1]) + 5.2, ctl[1]]}>
         {ORBITING_SKILL_TOTEMS.map((s, i) => {
           const angle = (i / ORBITING_SKILL_TOTEMS.length) * Math.PI * 2;
-          const r = 6.2;
+          const r = 6.6;
           return (
             <group
               key={s.name}
@@ -696,11 +600,11 @@ function Chapter05Diorama() {
           );
         })}
       </group>
-    </group>
+    </DioramaZone>
   );
 }
 
-// Chapter 06 — Contact Shrine (Giant Cyan Flip-Phone Monolith + Torii Gate + Gazebo + Koi Pond!)
+// Chapter 06 — Contact Shrine & Koi Garden (Flip-Phone Monolith + Torii Gate + Boulder Pond + Red Bridge + Gazebo!)
 function Chapter06Diorama() {
   const beaconRef = useRef<THREE.Mesh>(null);
   const phoneTex = useMemo(() => makePhoneScreenTexture(), []);
@@ -719,8 +623,7 @@ function Chapter06Diorama() {
   const gaz = LANDMARK_LAYOUT.ch6Gazebo;
 
   return (
-    <group>
-      {/* Glowing circular dais + Giant Flip-Phone Monolith */}
+    <DioramaZone anchor={ph} maxDist={260}>
       <group position={[ph[0], getTerrainHeight(ph[0], ph[1]), ph[1]]}>
         <InkCylinder args={[4.2, 4.5, 0.36, 20]} position={[0, 0.18, 0]} color="#4c1d95" outline={0.05} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.38, 0]}>
@@ -728,7 +631,8 @@ function Chapter06Diorama() {
           <meshBasicMaterial color="#67e8f9" />
         </mesh>
 
-        <group position={[0, 0.36, 0]} rotation={[0, -0.52, 0]}>
+        {/* Face NW (-3pi/4) straight toward the main road bend & forest path junction */}
+        <group position={[0, 0.36, 0]} rotation={[0, (-3 * Math.PI) / 4, 0]}>
           <InkBox size={[4.2, 8.6, 1.35]} position={[0, 4.3, 0]} color="#1e293b" outline={0.065} emissive="#0891b2" emissiveIntensity={0.35} />
           <mesh position={[0, 6.2, 0.72]}>
             <planeGeometry args={[3.55, 3.55]} />
@@ -771,13 +675,12 @@ function Chapter06Diorama() {
         <InkBox size={[5.4, 0.42, 0.46]} position={[0, 4.9, 0]} color="#b91c1c" outline={0.04} />
       </group>
 
-      {/* Reflective Koi Pond Strip */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[pnd[0], getTerrainHeight(pnd[0], pnd[1]) + 0.06, pnd[1]]}>
-        <circleGeometry args={[3.4, 24]} />
-        <meshBasicMaterial color="#0284c7" />
-      </mesh>
+      {/* Boulder-Rimmed Turquoise Koi Pond + Red Arched Footbridge + Bamboo */}
+      <KoiGardenFeature position={pnd} />
+      <GardenLantern position={[pnd[0] - 6.6, pnd[1] - 3.6]} />
+      <GardenLantern position={[pnd[0] - 6.2, pnd[1] + 4.4]} />
 
-      {/* Wooden Japanese Gazebo */}
+      {/* Hexagonal Wooden Japanese Gazebo */}
       <group position={[gaz[0], getTerrainHeight(gaz[0], gaz[1]), gaz[1]]}>
         <InkCylinder args={[2.8, 3.1, 0.4, 8]} position={[0, 0.2, 0]} color="#57534e" outline={0.04} />
         {[[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]].map(([px, pz], i) => (
@@ -785,11 +688,10 @@ function Chapter06Diorama() {
         ))}
         <InkCone args={[3.7, 2.2, 6]} position={[0, 4.3, 0]} color="#292524" outline={0.05} />
       </group>
-    </group>
+    </DioramaZone>
   );
 }
 
-// Floating glowing marker rings on the ground around every chapter for subtle guidance
 function ChapterBeaconRings() {
   const unlocked = usePortfolioStore((s) => s.unlockedChapters);
   const refs = useRef<(THREE.Mesh | null)[]>([]);
@@ -817,7 +719,7 @@ function ChapterBeaconRings() {
             rotation={[-Math.PI / 2, 0, 0]}
             position={[ch.position[0], y, ch.position[1]]}
           >
-            <ringGeometry args={[5.8, 6.25, 32]} />
+            <ringGeometry args={[6.2, 6.7, 32]} />
             <meshBasicMaterial
               color={done ? '#4ade80' : ch.accentColor}
               transparent
@@ -832,13 +734,48 @@ function ChapterBeaconRings() {
 }
 
 export function ChapterDioramas() {
+  const openBooth = usePortfolioStore((s) => s.setSelfieBoothOpen);
   return (
     <group>
-      {/* Opening-scene cottage on the left (exact framing echo of pranaybisht.com!) */}
-      <Cottage position={[-18, 16]} rotation={1.18} scale={1.12} />
-      <SelfieBoothProp />
+      {/* AREA 01 — Spawn cottage cluster (two-tone stacked architecture matching pranaybisht.com!) */}
+      <StackedCottage
+        position={LANDMARK_LAYOUT.spawnCottage}
+        rotation={1.15}
+        scale={1.06}
+        roofColor="#34475e"
+        annexSide="right"
+        width={6.8}
+        depth={5.0}
+      />
+      <StackedCottage
+        position={LANDMARK_LAYOUT.spawnAnnex}
+        rotation={0.55}
+        scale={0.78}
+        upperColor="#cbc5b9"
+        lowerColor="#574f45"
+        roofColor="#2b425c"
+        annexSide="none"
+        width={5.6}
+        depth={4.4}
+      />
+      <SelfieBoothArchitecture
+        boothPos={LANDMARK_LAYOUT.selfieBooth}
+        signPos={LANDMARK_LAYOUT.selfieSign}
+        onOpen={() => openBooth(true)}
+      />
+
       <Chapter01Diorama />
-      <Chapter02Diorama />
+      <DioramaZone anchor={LANDMARK_LAYOUT.ch2Building} maxDist={260}>
+        <DKTECollegeComplex
+          buildingPos={LANDMARK_LAYOUT.ch2Building}
+          courtPos={LANDMARK_LAYOUT.ch2Court}
+          gatePos={LANDMARK_LAYOUT.ch2Arch}
+          gateRot={LANDMARK_LAYOUT.ch2ArchRot}
+          rickshawPos={LANDMARK_LAYOUT.ch2Rickshaw}
+          signPos={LANDMARK_LAYOUT.ch2Signpost}
+        />
+      </DioramaZone>
+      <ResidentialVillage />
       <Chapter03Diorama />
       <Chapter04Diorama />
       <Chapter05Diorama />

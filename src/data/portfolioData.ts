@@ -45,7 +45,7 @@ export interface ChapterMeta {
   triggerRadius: number;
   photoRadius: number; // color splash radius when unlocked
   stampLabel: string;
-  spreadIndex: number; // 0-indexed spread in 24-page scrapbook (spread 0 = pages 1-2)
+  spreadIndex: number; // 0-indexed spread in 18-page scrapbook (spread 0 = pages 1-2)
   accentColor: string;
   skyTint: string;
   dioramaCaption: string;
@@ -83,7 +83,7 @@ export const PROFILE = {
   altPortrait: '/anishmain.png',
 };
 
-export const SELFIE_BOOTH_POS: [number, number] = [-11.6, 4.4];
+export const SELFIE_BOOTH_POS: [number, number] = [-12.5, 9.5];
 
 export const CHAPTERS: ChapterMeta[] = [
   {
@@ -92,14 +92,14 @@ export const CHAPTERS: ChapterMeta[] = [
     title: 'Introduction',
     shortTitle: 'Intro',
     subtitle: 'Where it starts',
-    position: [-12, -10],
-    triggerRadius: 22,
-    photoRadius: 28,
+    position: [-16, -24],
+    triggerRadius: 24,
+    photoRadius: 34,
     stampLabel: 'CHAPTER 01',
     spreadIndex: 1, // pages 3-4
     accentColor: '#dc2626',
     skyTint: '#0d2b38',
-    dioramaCaption: 'Ichalkaranji roots, Sahyadri ridge & glowing cottage at dusk',
+    dioramaCaption: 'Ichalkaranji stepped terrace, hillside cottages & Sahyadri peak',
     stickerEmoji: '🏔',
   },
   {
@@ -108,14 +108,14 @@ export const CHAPTERS: ChapterMeta[] = [
     title: 'About Me',
     shortTitle: 'About',
     subtitle: 'DKTE · B.Tech AIML',
-    position: [-42, -38],
-    triggerRadius: 24,
-    photoRadius: 30,
+    position: [-88, -66],
+    triggerRadius: 28,
+    photoRadius: 40,
     stampLabel: 'CHAPTER 02',
     spreadIndex: 2, // pages 5-6
     accentColor: '#2563eb',
     skyTint: '#3e2336',
-    dioramaCaption: 'DKTE clock tower, basketball court & AI/ML campus archway',
+    dioramaCaption: 'DKTE multi-wing brick campus, clock tower, gate & basketball court',
     stickerEmoji: '🎓',
   },
   {
@@ -124,14 +124,14 @@ export const CHAPTERS: ChapterMeta[] = [
     title: 'Projects',
     shortTitle: 'Projects',
     subtitle: 'AI, Vision & Web',
-    position: [-18, -74],
-    triggerRadius: 28,
-    photoRadius: 34,
+    position: [-18, -134],
+    triggerRadius: 30,
+    photoRadius: 42,
     stampLabel: 'CHAPTER 03',
-    spreadIndex: 3, // pages 7-8 (spans 7-12)
+    spreadIndex: 3, // pages 7-8 (all 8 projects)
     accentColor: '#059669',
     skyTint: '#2b5876',
-    dioramaCaption: 'Outdoor Projects Expo with live billboards, PuneBus & Quaddle',
+    dioramaCaption: 'Domed Expo Pavilion, live screenshot billboards, PuneBus & Quaddle',
     stickerEmoji: '🚀',
   },
   {
@@ -140,14 +140,14 @@ export const CHAPTERS: ChapterMeta[] = [
     title: 'Experience',
     shortTitle: 'Work',
     subtitle: 'Roles & Honors',
-    position: [24, -62],
-    triggerRadius: 26,
-    photoRadius: 32,
+    position: [74, -108],
+    triggerRadius: 28,
+    photoRadius: 40,
     stampLabel: 'CHAPTER 04',
-    spreadIndex: 6, // pages 13-14 (spans 13-16)
+    spreadIndex: 4, // pages 9-10 (spans 9-12)
     accentColor: '#d97706',
     skyTint: '#3a536b',
-    dioramaCaption: 'Career tower crane, ambassador kiosks & competition podium',
+    dioramaCaption: 'Career tower crane, pavilion kiosks, site office & trophy podium',
     stickerEmoji: '🏆',
   },
   {
@@ -156,14 +156,14 @@ export const CHAPTERS: ChapterMeta[] = [
     title: 'Skills',
     shortTitle: 'Skills',
     subtitle: 'Stack & Craft',
-    position: [40, -20],
-    triggerRadius: 25,
-    photoRadius: 30,
+    position: [108, -32],
+    triggerRadius: 28,
+    photoRadius: 38,
     stampLabel: 'CHAPTER 05',
-    spreadIndex: 8, // pages 17-18 (spans 17-20)
+    spreadIndex: 6, // pages 13-14 (all 5 skill groups)
     accentColor: '#7c3aed',
     skyTint: '#3c1f2e',
-    dioramaCaption: 'Neon AI lab, orbiting skill totems & giant controller monolith',
+    dioramaCaption: 'Neon AI skyline, orbiting skill totems & giant controller monolith',
     stickerEmoji: '⚡',
   },
   {
@@ -172,14 +172,14 @@ export const CHAPTERS: ChapterMeta[] = [
     title: 'Contact',
     shortTitle: 'Contact',
     subtitle: 'Say hello anytime',
-    position: [44, 14],
-    triggerRadius: 23,
-    photoRadius: 30,
+    position: [86, 42],
+    triggerRadius: 26,
+    photoRadius: 38,
     stampLabel: 'CHAPTER 06',
-    spreadIndex: 10, // pages 21-22
+    spreadIndex: 7, // pages 15-16
     accentColor: '#06b6d4',
     skyTint: '#240c36',
-    dioramaCaption: 'Flip-phone monolith, crimson torii gate & glowing koi shrine',
+    dioramaCaption: 'Flip-phone monolith, torii gate, arched footbridge & koi pond',
     stickerEmoji: '☎',
   },
 ];

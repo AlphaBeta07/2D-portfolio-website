@@ -62,9 +62,9 @@ const ProjectHero: React.FC<ProjectHeroProps> = ({ text, link, image }) => {
           alt='Website screenshot'
           width={2880}
           height={1800}
+          sizes='(max-width: 640px) 100vw, 75vw'
           className='min-[320px]:h-[50vh] sm:h-[90vh] w-auto object-cover object-left spidey-border'
           priority
-          unoptimized
         />
       </div>
     </div>

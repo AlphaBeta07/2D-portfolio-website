@@ -5,6 +5,8 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
   CircleCollider,
+  WORLD_CENTER_X,
+  WORLD_CENTER_Z,
   getTerrainHeight,
   isValidPlacement,
   seededRandom,
@@ -74,7 +76,7 @@ const BARK_FRAGMENT = /* glsl */ `
     vec3 litBark = vec3(0.185, 0.028, 0.011);
     vec3 col = ndl > 0.62 ? litBark : ndl > 0.34 ? midBark : shadowBark;
 
-    float fogAmt = smoothstep(78.0, 195.0, vFogDepth) * 0.55;
+    float fogAmt = smoothstep(135.0, 325.0, vFogDepth) * 0.55;
     col = mix(col, vec3(0.032, 0.052, 0.11), fogAmt);
     gl_FragColor = vec4(col, 1.0);
   }
@@ -194,7 +196,7 @@ const LEAF_FRAGMENT = /* glsl */ `
     vec3 col = baseCol * leafDetail * vCardShade;
 
     // Subtle atmospheric depth fade into valley horizon
-    float fogAmt = smoothstep(78.0, 195.0, vFogDepth) * 0.52;
+    float fogAmt = smoothstep(135.0, 325.0, vFogDepth) * 0.52;
     col = mix(col, vec3(0.032, 0.052, 0.11), fogAmt);
 
     gl_FragColor = vec4(col, 1.0);
@@ -757,8 +759,8 @@ function AnimatedCherryArch({ branchOutlineMat }: { branchOutlineMat: THREE.Shad
       );
     };
 
-    buildHalf(-8.0, 7.4, 1);
-    buildHalf(2.8, 8.2, -1);
+    buildHalf(-9.4, 1.8, 1);
+    buildHalf(1.6, 2.4, -1);
 
     tips.forEach((tip, ti) => {
       const nCards = 4;
@@ -952,19 +954,19 @@ export function AnimatedTrees({ isMobile }: { isMobile: boolean }) {
     const pines: { x: number; y: number; z: number; s: number; yaw: number }[] = [];
     const placedBounds: { x: number; z: number; r: number }[] = [];
 
-    // 6 Hero roadside decorated conifers (relocated decPine3 & decPine4 cleanly clear of road corridor!)
+    // 6 Hero roadside decorated conifers framing Spawn & key crossroads (validated clear of ALL 3 roads!)
     const rawDecorated: { x: number; z: number; s: number; phase: number }[] = [
-      { x: -12.5, z: 19.5, s: 0.96, phase: 0.2 },
-      { x: -10.2, z: 13.5, s: 1.08, phase: 1.4 },
-      { x: -14.8, z: 12.2, s: 0.86, phase: 2.7 },
-      { x: 19.6, z: 2.2, s: 0.92, phase: 0.8 },
-      { x: -35.8, z: -16.8, s: 0.94, phase: 1.9 },
-      { x: -25.0, z: -48.0, s: 0.88, phase: 3.3 },
+      { x: -12.6, z: 29.8, s: 0.96, phase: 0.2 },
+      { x: -10.8, z: 24.4, s: 1.04, phase: 1.4 },
+      { x: -18.5, z: 31.2, s: 0.88, phase: 2.7 },
+      { x: 22.0, z: 4.0, s: 0.94, phase: 0.8 },
+      { x: -58.0, z: -20.0, s: 0.96, phase: 1.9 },
+      { x: -46.0, z: -98.0, s: 0.92, phase: 3.3 },
     ];
     const validDecorated = rawDecorated.filter((p) => {
       const trunkR = 0.72 * p.s;
       const ok = isValidPlacement(p.x, p.z, trunkR, {
-        minRoadClearance: 7.0, // wide scalloped skirt clears walking corridor!
+        minRoadClearance: 7.2,
         minChapterClearance: 10.5,
         allowSpawnSightline: true,
         existing: placedBounds,
@@ -974,29 +976,29 @@ export function AnimatedTrees({ isMobile }: { isMobile: boolean }) {
       return ok;
     });
 
-    // Hero foreground right yellow-green grove matching pranaybisht.com framing (zero road overlap!)
+    // Hero foreground right yellow-green grove matching pranaybisht.com framing!
     const heroTrees: [number, number, number, TreeSpecies, number][] = [
-      [8.4, 21.5, 1.08, 'yellowGreen', 0],
-      [11.8, 17.5, 1.24, 'yellowGreen', 2],
-      [10.2, 11.2, 0.96, 'yellowGreen', 1],
-      [14.8, 13.5, 1.18, 'yellowGreen', 0],
-      [25.6, 25.0, 1.08, 'yellowGreen', 3], // relocated off east loop road!
-      [7.9, 5.2, 0.88, 'redAutumn', 1],
-      [12.6, 3.6, 1.08, 'orangeAutumn', 0],
-      [18.8, 8.8, 1.06, 'brightGreen', 3],
-      [13.8, -1.5, 0.98, 'yellowGreen', 2],
-      [-21.5, 22.0, 1.05, 'yellowGreen', 0],
-      [-14.5, 25.5, 0.92, 'brightGreen', 3],
+      [9.4, 27.5, 1.08, 'yellowGreen', 0],
+      [13.2, 22.5, 1.24, 'yellowGreen', 2],
+      [10.8, 16.2, 0.98, 'yellowGreen', 1],
+      [16.2, 18.5, 1.18, 'yellowGreen', 0],
+      [19.6, 26.0, 1.1, 'yellowGreen', 3],
+      [8.6, 8.8, 0.92, 'redAutumn', 1],
+      [14.0, 7.2, 1.08, 'orangeAutumn', 0],
+      [21.4, 13.5, 1.06, 'brightGreen', 3],
+      [15.8, -1.5, 1.02, 'yellowGreen', 2],
+      [-26.5, 24.5, 1.05, 'yellowGreen', 0],
+      [-15.5, 29.5, 0.94, 'brightGreen', 3],
     ];
     heroTrees.forEach(([x, z, s, species, archetype]) => {
       const trunkR = 0.55 * s;
       if (
         !isValidPlacement(x, z, trunkR, {
-          minRoadClearance: 5.65,
-          minChapterClearance: 10.0,
+          minRoadClearance: 6.0,
+          minChapterClearance: 10.5,
           allowSpawnSightline: true,
           existing: placedBounds,
-          minSpacing: 2.4,
+          minSpacing: 2.6,
         })
       ) {
         return;
@@ -1005,19 +1007,19 @@ export function AnimatedTrees({ isMobile }: { isMobile: boolean }) {
       list.push({ x, y: getTerrainHeight(x, z), z, s, yaw: rand() * Math.PI * 2, species, archetype, phase: rand() * Math.PI * 2 });
     });
 
-    // Undecorated background hill conifers tucked behind the yellow right grove & hillsides (cleared from road & cottage!)
+    // Undecorated background hill conifers tucked behind the yellow right grove & hillsides
     const heroHillPines: [number, number, number][] = [
-      [14.2, 8.2, 0.82],
-      [15.8, 7.5, 0.92], // relocated clear of east loop road!
-      [28.8, 20.6, 1.05], // relocated clear of east loop road!
-      [-24.8, 12.2, 0.92], // relocated out from inside spawn cottage!
-      [-22.0, 11.0, 1.02],
+      [15.6, 12.2, 0.84],
+      [23.2, 18.8, 0.98],
+      [27.8, 22.8, 1.08],
+      [-28.5, 11.2, 0.96],
+      [-32.0, 15.8, 1.04],
     ];
     heroHillPines.forEach(([x, z, s]) => {
       const trunkR = 0.65 * s;
       if (
         !isValidPlacement(x, z, trunkR, {
-          minRoadClearance: 6.8,
+          minRoadClearance: 7.0,
           minChapterClearance: 12.0,
           allowSpawnSightline: true,
           existing: placedBounds,
@@ -1030,34 +1032,48 @@ export function AnimatedTrees({ isMobile }: { isMobile: boolean }) {
       pines.push({ x, y: getTerrainHeight(x, z), z, s, yaw: rand() * Math.PI * 2 });
     });
 
-    const targetDecid = isMobile ? 54 : 104;
+    // Populate Golden Autumn Forest & expansive 440x440 rolling valley (still just 4 instanced archetype buckets!)
+    const targetDecid = isMobile ? 96 : 210;
     let tries = 0;
-    while (list.length < targetDecid && tries < 1800) {
+    while (list.length < targetDecid && tries < 3600) {
       tries++;
       const angle = rand() * Math.PI * 2;
-      const dist = 16 + rand() * 70;
-      const x = Math.cos(angle) * dist;
-      const z = Math.sin(angle) * dist - 20;
-      const s = 0.72 + rand() * 0.62;
+      const dist = 20 + Math.sqrt(rand()) * 136;
+      const x = WORLD_CENTER_X + Math.cos(angle) * dist;
+      const z = WORLD_CENTER_Z + Math.sin(angle) * dist;
+      const s = 0.72 + rand() * 0.68;
       const trunkR = 0.55 * s;
 
       if (
         !isValidPlacement(x, z, trunkR, {
-          minRoadClearance: 6.2,
-          minSpawnClearance: 11.5,
-          minBoothClearance: 8.8,
-          minChapterClearance: 15.0,
-          staticMargin: 1.6,
+          minRoadClearance: 6.4,
+          minSpawnClearance: 12.0,
+          minBoothClearance: 9.0,
+          minChapterClearance: 16.5,
+          staticMargin: 2.0,
           existing: placedBounds,
-          minSpacing: 4.3,
+          minSpacing: 5.2,
         })
       ) {
         continue;
       }
 
+      // Slightly warmer autumn concentration inside southern Autumn Woods!
+      const inAutumnWoods = x > 0 && x < 75 && z > 42 && z < 110;
       const roll = rand();
-      const species: TreeSpecies =
-        roll < 0.44 ? 'yellowGreen' : roll < 0.68 ? 'brightGreen' : roll < 0.86 ? 'redAutumn' : 'orangeAutumn';
+      const species: TreeSpecies = inAutumnWoods
+        ? roll < 0.55
+          ? 'yellowGreen'
+          : roll < 0.78
+            ? 'orangeAutumn'
+            : 'redAutumn'
+        : roll < 0.44
+          ? 'yellowGreen'
+          : roll < 0.68
+            ? 'brightGreen'
+            : roll < 0.86
+              ? 'redAutumn'
+              : 'orangeAutumn';
 
       placedBounds.push({ x, z, r: trunkR });
       list.push({
@@ -1072,27 +1088,27 @@ export function AnimatedTrees({ isMobile }: { isMobile: boolean }) {
       });
     }
 
-    // Scatter additional undecorated dark green hill conifers across outer hillsides
-    const targetPines = isMobile ? 14 : 26;
+    // Scatter undecorated dark green hill conifers across outer hills & ridges
+    const targetPines = isMobile ? 22 : 48;
     tries = 0;
-    while (pines.length < targetPines && tries < 900) {
+    while (pines.length < targetPines && tries < 1500) {
       tries++;
       const angle = rand() * Math.PI * 2;
-      const dist = 22 + rand() * 68;
-      const x = Math.cos(angle) * dist;
-      const z = Math.sin(angle) * dist - 18;
-      const s = 0.72 + rand() * 0.56;
+      const dist = 34 + Math.sqrt(rand()) * 124;
+      const x = WORLD_CENTER_X + Math.cos(angle) * dist;
+      const z = WORLD_CENTER_Z + Math.sin(angle) * dist;
+      const s = 0.74 + rand() * 0.6;
       const trunkR = 0.65 * s;
 
       if (
         !isValidPlacement(x, z, trunkR, {
-          minRoadClearance: 7.2,
-          minSpawnClearance: 13.0,
-          minBoothClearance: 10.0,
-          minChapterClearance: 16.0,
-          staticMargin: 2.0,
+          minRoadClearance: 7.4,
+          minSpawnClearance: 14.0,
+          minBoothClearance: 10.5,
+          minChapterClearance: 17.0,
+          staticMargin: 2.2,
           existing: placedBounds,
-          minSpacing: 4.6,
+          minSpacing: 5.8,
         })
       ) {
         continue;
@@ -1103,8 +1119,8 @@ export function AnimatedTrees({ isMobile }: { isMobile: boolean }) {
 
     // Register exact validated trunk collision circles (including both Cherry Arch trunks outside road edges!)
     const cols: CircleCollider[] = [
-      { id: 'cherry-arch-l', x: -8.0, z: 7.4, radius: 0.48 },
-      { id: 'cherry-arch-r', x: 2.8, z: 8.2, radius: 0.48 },
+      { id: 'cherry-arch-l', x: -9.4, z: 1.8, radius: 0.48 },
+      { id: 'cherry-arch-r', x: 1.6, z: 2.4, radius: 0.48 },
       ...validDecorated.map((p, i) => ({ id: `dec-pine-${i}`, x: p.x, z: p.z, radius: 0.58 * p.s })),
       ...pines.map((p, i) => ({ id: `hill-pine-${i}`, x: p.x, z: p.z, radius: 0.56 * p.s })),
       ...list.map((t, i) => ({ id: `tree-${i}`, x: t.x, z: t.z, radius: 0.44 * t.s })),

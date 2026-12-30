@@ -218,8 +218,8 @@ export default function SpiderTerminal({ project }: { project: Project }) {
                         src={project.image}
                         alt={project.text}
                         fill
+                        sizes='(max-width: 768px) 95vw, 70vw'
                         className='object-contain'
-                        unoptimized
                         priority
                       />
                     </div>
@@ -230,8 +230,10 @@ export default function SpiderTerminal({ project }: { project: Project }) {
                         src={project.image}
                         alt={project.text}
                         fill
+                        sizes='(max-width: 768px) 90vw, 60vw'
+                        loading='lazy'
+                        decoding='async'
                         className='object-contain'
-                        unoptimized
                       />
                     </div>
                   ) : (
@@ -244,8 +246,10 @@ export default function SpiderTerminal({ project }: { project: Project }) {
                           src={secondaryPic}
                           alt="Overview 2"
                           fill
+                          sizes='(max-width: 768px) 90vw, 60vw'
+                          loading='lazy'
+                          decoding='async'
                           className='object-contain'
-                          unoptimized
                         />
                       </div>
                     )
@@ -297,8 +301,10 @@ export default function SpiderTerminal({ project }: { project: Project }) {
                         src={img}
                         alt={`Screenshot ${i + 1}`}
                         fill
+                        sizes='(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 22vw'
+                        loading='lazy'
+                        decoding='async'
                         className='object-contain p-1'
-                        unoptimized
                       />
                       <div className='absolute bottom-2 right-2 z-20 px-2 py-0.5 bg-black/90 border border-[#E53935] text-[11px] text-[#2E86FF] uppercase font-mono opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1'>
                         EXPAND 🔍
@@ -377,8 +383,10 @@ export default function SpiderTerminal({ project }: { project: Project }) {
                 src={project.aboutPics[lightboxIndex]}
                 alt={`Screenshot ${lightboxIndex + 1}`}
                 fill
+                sizes='90vw'
+                loading='eager'
+                decoding='async'
                 className='object-contain'
-                unoptimized
               />
             </div>
 

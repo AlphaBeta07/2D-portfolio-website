@@ -51,9 +51,10 @@ const ProjectOverview = ({
                   src={pic}
                   alt={`project image ${i + 1}`}
                   fill
+                  sizes='(max-width: 640px) 85vw, (max-width: 1024px) 40vw, 35vw'
+                  loading='lazy'
+                  decoding='async'
                   className='object-cover'
-                  unoptimized
-                  priority
                 />
               </div>
             </div>

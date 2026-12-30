@@ -1,5 +1,6 @@
 'use client';
 import React, { useRef } from 'react';
+import Image from 'next/image';
 import Footer from '../Footer';
 import { useRouter } from 'next/navigation';
 import { useProjectMoreAnimation } from '@/hooks/useProjectMoreAnimation';
@@ -52,13 +53,19 @@ const ProjectMore = ({
                 if (el) cardsRef.current[i] = el;
               }}
               onClick={() => handleClick(link)}
-              style={{
-                backgroundImage: `url(${images[i]})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-              }}
               className='cursor-pointer group relative h-55 sm:h-80 aspect-16/10 text-neutral-100 flex items-center justify-center transition-all duration-200 hover:-translate-y-2 hover:spidey-border overflow-hidden bg-black spidey-border-sm'
             >
+              {images[i] && (
+                <Image
+                  src={images[i]}
+                  alt={title}
+                  fill
+                  sizes='(max-width: 640px) 95vw, 42vw'
+                  loading='lazy'
+                  decoding='async'
+                  className='object-cover'
+                />
+              )}
               {/* Dark overlay */}
               <div className='absolute inset-0 bg-black/60 group-hover:bg-black/20 transition-colors duration-500' />
 

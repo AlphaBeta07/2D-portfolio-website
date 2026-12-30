@@ -4,6 +4,8 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
+  WORLD_CENTER_X,
+  WORLD_CENTER_Z,
   WORLD_SIZE,
   getRoadMask,
   getTerrainHeight,
@@ -80,23 +82,23 @@ function SkyAndMountains() {
     skyMatRef.current.uniforms.uHorizonColor.value.lerp(targetHorizon, k);
   });
 
-  // Ring of layered stylized mountain silhouettes framing the horizon
+  // Ring of layered stylized mountain silhouettes framing the expanded 440x440 valley horizon
   const peaks = useMemo(() => {
     const rand = seededRandom(42);
     const arr: { x: number; z: number; r: number; h: number; color: string; snow: boolean }[] = [];
-    const total = 34;
+    const total = 44;
     for (let i = 0; i < total; i++) {
       const angle = (i / total) * Math.PI * 2;
-      const dist = 94 + rand() * 22;
-      const h = 28 + rand() * 32;
-      const r = 24 + rand() * 14;
+      const dist = 202 + rand() * 58;
+      const h = 56 + rand() * 68;
+      const r = 42 + rand() * 28;
       arr.push({
-        x: Math.cos(angle) * dist,
-        z: Math.sin(angle) * dist - 16,
+        x: WORLD_CENTER_X + Math.cos(angle) * dist,
+        z: WORLD_CENTER_Z + Math.sin(angle) * dist,
         r,
         h,
         color: i % 2 === 0 ? '#273144' : '#354158',
-        snow: h > 48,
+        snow: h > 92,
       });
     }
     return arr;
@@ -107,7 +109,7 @@ function SkyAndMountains() {
   return (
     <>
       <mesh name="sky-dome" scale={[-1, 1, 1]}>
-        <sphereGeometry args={[210, 24, 16]} />
+        <sphereGeometry args={[480, 24, 16]} />
         <shaderMaterial ref={skyMatRef} args={[skyShader]} side={THREE.BackSide} depthWrite={false} />
       </mesh>
       {peaks.map((p, i) => (
@@ -131,19 +133,19 @@ function SkyAndMountains() {
   );
 }
 
-// Road-shoulder pebbles (static ground detail; grass, trees, bushes & flowers now live in Environment/*)
+// Road-shoulder pebbles across expanded multi-road network
 function RoadPebbles({ isMobile }: { isMobile: boolean }) {
   const pebblesRef = useRef<THREE.InstancedMesh>(null);
-  const pebbleCount = isMobile ? 120 : 280;
+  const pebbleCount = isMobile ? 220 : 520;
 
   const pebbleData = useMemo(() => {
     const rand = seededRandom(999);
     const pd: { x: number; y: number; z: number; s: number }[] = [];
     let tries = 0;
-    while (pd.length < pebbleCount && tries < pebbleCount * 8) {
+    while (pd.length < pebbleCount && tries < pebbleCount * 10) {
       tries++;
-      const x = (rand() - 0.5) * 120;
-      const z = (rand() - 0.5) * 120 - 16;
+      const x = (rand() - 0.5) * 300;
+      const z = (rand() - 0.5) * 300 + WORLD_CENTER_Z;
       const rm = getRoadMask(x, z);
       if (rm < 0.08 || rm > 0.85) continue;
       pd.push({ x, y: getTerrainHeight(x, z) + 0.04, z, s: 0.14 + rand() * 0.22 });
@@ -176,7 +178,7 @@ export function TerrainAndFoliage({ isMobile }: { isMobile: boolean }) {
   const groundTex = useMemo(() => makeGroundDetailTexture(), []);
 
   const terrainGeo = useMemo(() => {
-    const segs = isMobile ? 76 : 112;
+    const segs = isMobile ? 96 : 168;
     const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
@@ -207,8 +209,8 @@ export function TerrainAndFoliage({ isMobile }: { isMobile: boolean }) {
         tmp.lerp(rm > 0.45 ? dirt : dirtEdge, rm);
       }
 
-      if (y > 6.5) {
-        tmp.lerp(cliff, Math.min(1, (y - 6.5) / 8.5) * 0.58);
+      if (y > 10.5) {
+        tmp.lerp(cliff, Math.min(1, (y - 10.5) / 14.0) * 0.58);
       }
 
       colors[i * 3] = tmp.r;

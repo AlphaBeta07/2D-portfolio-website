@@ -215,6 +215,7 @@ export function CameraViewfinder() {
               <img
                 src={printingPolaroid.dataUrl}
                 alt={printingPolaroid.caption}
+                decoding="async"
                 className="w-full aspect-[3/2] object-cover border border-neutral-200"
               />
               <div className="mt-3 text-center">

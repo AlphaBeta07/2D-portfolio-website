@@ -95,7 +95,7 @@ interface PortfolioStore {
   shutterFlash: boolean;
 
   scrapbookOpen: boolean;
-  scrapbookSpread: number; // 0..11 (24 pages)
+  scrapbookSpread: number; // 0..8 (18 pages)
   printingPolaroid: CapturedPhoto | null;
 
   selfieBoothOpen: boolean;

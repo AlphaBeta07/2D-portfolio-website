@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { portfolioItems } from '@/lib/portfolioItems';
 import { useMenuItemHover } from '@/hooks/useMenuItemHover';
+import { SmartImage } from './UI/SmartImage';
 
 interface MenuItemProps {
   link: string;
@@ -36,6 +37,7 @@ const MenuItem: React.FC<MenuItemProps> = ({
   const arrowRef = useRef<HTMLDivElement>(null);
 
   const router = useRouter();
+  const [imageRequested, setImageRequested] = useState(false);
 
   const handleClick = () => {
     const animate = window.pageTransition;
@@ -54,6 +56,11 @@ const MenuItem: React.FC<MenuItemProps> = ({
       onClick: handleClick,
     });
 
+  const onEnter = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!imageRequested) setImageRequested(true);
+    handleMouseEnter(e);
+  };
+
   const isPhoneScreen = image.includes('camassis') || image.includes('punebus');
   const phoneBorderClass = image.includes('punebus')
     ? 'border-[#E91E4D] shadow-rose-500/20'
@@ -63,7 +70,7 @@ const MenuItem: React.FC<MenuItemProps> = ({
     <div
       ref={containerRef}
       className='relative flex items-center justify-start min-[320px]:px-4 sm:px-8 h-15 py-4 max-w-7xl mx-auto cursor-pointer group/item'
-      onMouseEnter={handleMouseEnter}
+      onMouseEnter={onEnter}
       onMouseLeave={handleMouseLeave}
       onMouseMove={handleMouseMove}
       onClick={onClick}
@@ -124,19 +131,29 @@ const MenuItem: React.FC<MenuItemProps> = ({
         />
       </div>
 
-      {/* Hover Image */}
+      {/* Hover Image — only downloaded on first hover (saves ~3 MB on initial /simple load!) */}
       <div
         ref={imgRef}
-        className={`absolute top-0 left-0 opacity-0 pointer-events-none transition-opacity duration-150 z-30 ${
+        className={`absolute top-0 left-0 opacity-0 pointer-events-none transition-opacity duration-150 z-30 overflow-hidden ${
           isPhoneScreen
-            ? `w-24 h-48 rounded-2xl bg-contain bg-no-repeat bg-center bg-[#151518] border-2 shadow-2xl ${phoneBorderClass}`
-            : 'w-32 h-20 rounded-lg bg-cover bg-center border border-white/20'
+            ? `w-24 h-48 rounded-2xl bg-[#151518] border-2 shadow-2xl ${phoneBorderClass}`
+            : 'w-32 h-20 rounded-lg border border-white/20 bg-neutral-900'
         }`}
         style={{
-          backgroundImage: `url(${image})`,
           transform: 'translate(-50%, -50%) scale(0.8)',
         }}
-      />
+      >
+        {imageRequested && (
+          <SmartImage
+            src={image}
+            alt={text}
+            priority
+            className={isPhoneScreen ? 'w-full h-full object-contain' : 'w-full h-full object-cover'}
+            containerClassName='relative w-full h-full'
+            fallbackLabel={text}
+          />
+        )}
+      </div>
     </div>
   );
 };

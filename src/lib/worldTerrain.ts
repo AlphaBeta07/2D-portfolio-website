@@ -1,34 +1,58 @@
 import { CHAPTERS, SELFIE_BOOTH_POS } from '@/data/portfolioData';
 
-export const WORLD_SIZE = 192;
+// Expanded interconnected valley world (~4.25x larger playable area than original 80m radius!)
+export const WORLD_SIZE = 440;
 export const WORLD_HALF = WORLD_SIZE / 2;
-export const ROAD_WIDTH = 7.4;
+export const WORLD_CENTER_X = 0;
+export const WORLD_CENTER_Z = -28;
+export const WORLD_PLAY_RADIUS = 162;
+export const ROAD_WIDTH = 7.8;
 
-export const SPAWN_POS: [number, number] = [0, 34];
-export const SPAWN_YAW = 0; // facing -Z (north toward cherry arch & Ch 01)
+export const SPAWN_POS: [number, number] = [0, 40];
+export const SPAWN_YAW = 0; // facing -Z (north toward cherry arch, Selfie Booth & Ch 01!)
 
-// Main looping circuit road points [x, z] connecting spawn -> Selfie Booth -> Ch 1 -> Ch 2 -> Ch 3 -> Ch 4 -> Ch 5 -> Ch 6 -> spawn
-const ROAD_CONTROL_POINTS: [number, number][] = [
-  [0, 52],
-  [0, 34],
-  [-1.5, 18],
-  [-3.8, 4],
-  [-9, -6],
-  [-22, -20],
+// 1. Main grand looping circuit connecting Spawn -> Selfie Booth -> Ch 1 -> Ch 2 -> Ch 3 -> Ch 4 -> Ch 5 -> Ch 6 -> Spawn
+const MAIN_CIRCUIT_CTRL: [number, number][] = [
+  [0, 68],
+  [0, 40],
+  [-1.8, 20],
+  [-4.2, 2],
+  [-12, -16],
   [-36, -34],
-  [-38, -50],
-  [-20, -68],
-  [4, -68],
-  [22, -56],
-  [36, -38],
-  [38, -18],
-  [30, 4],
-  [18, 22],
-  [6, 30],
-  [0, 34],
+  [-68, -52],
+  [-86, -74],
+  [-66, -110],
+  [-24, -126],
+  [24, -122],
+  [68, -98],
+  [94, -64],
+  [98, -24],
+  [84, 18],
+  [64, 48],
+  [28, 52],
+  [0, 40],
 ];
 
-// Precompute dense polyline segments for ultra-fast terrain & minimap queries
+// 2. Scenic western village branch road connecting Spawn area -> Residential Village -> Ch 02 DKTE Campus
+const VILLAGE_BRANCH_CTRL: [number, number][] = [
+  [-2, 26],
+  [-28, 34],
+  [-58, 38],
+  [-84, 24],
+  [-92, -6],
+  [-84, -36],
+  [-72, -54],
+];
+
+// 3. Scenic southern forest ridge path linking Residential Village -> Golden Forest -> Ch 06 Sanctuary
+const FOREST_PATH_CTRL: [number, number][] = [
+  [-28, 34],
+  [-14, 62],
+  [18, 76],
+  [54, 66],
+  [76, 42],
+];
+
 interface Vec2 {
   x: number;
   z: number;
@@ -46,10 +70,8 @@ function catmullRom(p0: number, p1: number, p2: number, p3: number, t: number): 
   );
 }
 
-export const ROAD_SAMPLES: Vec2[] = (() => {
+function sampleSpline(src: [number, number][], subs = 10): Vec2[] {
   const pts: Vec2[] = [];
-  const src = ROAD_CONTROL_POINTS;
-  const subs = 10;
   for (let i = 0; i < src.length - 1; i++) {
     const p0 = src[Math.max(0, i - 1)];
     const p1 = src[i];
@@ -66,30 +88,38 @@ export const ROAD_SAMPLES: Vec2[] = (() => {
   const last = src[src.length - 1];
   pts.push({ x: last[0], z: last[1] });
   return pts;
-})();
+}
 
+export const ROAD_SAMPLES: Vec2[] = sampleSpline(MAIN_CIRCUIT_CTRL, 10);
+export const VILLAGE_ROAD_SAMPLES: Vec2[] = sampleSpline(VILLAGE_BRANCH_CTRL, 8);
+export const FOREST_ROAD_SAMPLES: Vec2[] = sampleSpline(FOREST_PATH_CTRL, 8);
+export const ALL_ROAD_PATHS: Vec2[][] = [ROAD_SAMPLES, VILLAGE_ROAD_SAMPLES, FOREST_ROAD_SAMPLES];
+
+// Precompute fast spatial lookup across ALL connected roads (main circuit + village + forest trail!)
 export function getNearestRoadPoint(x: number, z: number): { x: number; z: number; distance: number } {
   let minSq = Infinity;
   let bestX = ROAD_SAMPLES[0].x;
   let bestZ = ROAD_SAMPLES[0].z;
-  for (let i = 0; i < ROAD_SAMPLES.length - 1; i++) {
-    const a = ROAD_SAMPLES[i];
-    const b = ROAD_SAMPLES[i + 1];
-    const abx = b.x - a.x;
-    const abz = b.z - a.z;
-    const apx = x - a.x;
-    const apz = z - a.z;
-    const lenSq = abx * abx + abz * abz || 1;
-    const t = Math.max(0, Math.min(1, (apx * abx + apz * abz) / lenSq));
-    const cx = a.x + abx * t;
-    const cz = a.z + abz * t;
-    const dx = x - cx;
-    const dz = z - cz;
-    const dSq = dx * dx + dz * dz;
-    if (dSq < minSq) {
-      minSq = dSq;
-      bestX = cx;
-      bestZ = cz;
+  for (const path of ALL_ROAD_PATHS) {
+    for (let i = 0; i < path.length - 1; i++) {
+      const a = path[i];
+      const b = path[i + 1];
+      const abx = b.x - a.x;
+      const abz = b.z - a.z;
+      const apx = x - a.x;
+      const apz = z - a.z;
+      const lenSq = abx * abx + abz * abz || 1;
+      const t = Math.max(0, Math.min(1, (apx * abx + apz * abz) / lenSq));
+      const cx = a.x + abx * t;
+      const cz = a.z + abz * t;
+      const dx = x - cx;
+      const dz = z - cz;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < minSq) {
+        minSq = dSq;
+        bestX = cx;
+        bestZ = cz;
+      }
     }
   }
   return { x: bestX, z: bestZ, distance: Math.sqrt(minSq) };
@@ -100,12 +130,12 @@ export function getDistanceToRoad(x: number, z: number): number {
 }
 
 // Automatically pushes any environmental object radially outside the protected walking corridor
-// using the actual road spline geometry so nothing can ever block player movement or camera sightlines.
+// using the actual multi-road spline geometry so nothing can ever block player movement or camera sightlines.
 export function ensureOutsideCorridor(
   x: number,
   z: number,
   radius: number,
-  corridorHalf = 4.2
+  corridorHalf = 4.6
 ): [number, number] {
   const nearest = getNearestRoadPoint(x, z);
   const minRequired = corridorHalf + radius;
@@ -137,7 +167,6 @@ function smoothNoise(x: number, z: number): number {
 
 export function getRoadMask(x: number, z: number): number {
   const d = getDistanceToRoad(x, z);
-  // 1 on road center, smooth falloff to 0 at edge
   const halfW = ROAD_WIDTH * 0.5;
   if (d <= halfW * 0.65) return 1;
   if (d >= halfW * 1.45) return 0;
@@ -145,51 +174,65 @@ export function getRoadMask(x: number, z: number): number {
   return 1 - t * t * (3 - 2 * t);
 }
 
-// Flatten zones so buildings/dioramas sit perfectly level on the terrain
+// Named geographical zones for minimap labels & environmental composition
+export const WORLD_AREAS: { name: string; label: string; x: number; z: number }[] = [
+  { name: 'spawn', label: 'Valley Gate', x: 0, z: 36 },
+  { name: 'village', label: 'Sahyadri Village', x: -72, z: 22 },
+  { name: 'dkte', label: 'DKTE Campus', x: -98, z: -66 },
+  { name: 'forest', label: 'Autumn Woods', x: 26, z: 68 },
+  { name: 'expo', label: 'Projects Expo', x: -18, z: -138 },
+  { name: 'career', label: 'Career District', x: 82, z: -112 },
+  { name: 'skills', label: 'AI Metropolis', x: 118, z: -32 },
+  { name: 'shrine', label: 'Koi Sanctuary', x: 90, z: 44 },
+];
+
+// Flatten zones so buildings, terraces & chapter plazas sit perfectly level on rolling hills
 const FLAT_ZONES: { x: number; z: number; rInner: number; rOuter: number }[] = [
-  { x: SPAWN_POS[0], z: SPAWN_POS[1], rInner: 12, rOuter: 20 },
-  { x: SELFIE_BOOTH_POS[0], z: SELFIE_BOOTH_POS[1], rInner: 8, rOuter: 15 },
+  { x: SPAWN_POS[0], z: SPAWN_POS[1], rInner: 14, rOuter: 24 },
+  { x: SELFIE_BOOTH_POS[0], z: SELFIE_BOOTH_POS[1], rInner: 9, rOuter: 17 },
+  { x: -20, z: 22, rInner: 11, rOuter: 19 }, // spawn cottage yard
+  { x: -72, z: 20, rInner: 26, rOuter: 42 }, // Residential Village flat valley
   ...CHAPTERS.map((ch) => ({
     x: ch.position[0],
     z: ch.position[1],
-    rInner: 15,
-    rOuter: 26,
+    rInner: 22,
+    rOuter: 36,
   })),
-  // Spawn left cottage yard & relocated DKTE campus courtyard
-  { x: -18, z: 16, rInner: 9, rOuter: 16 },
-  { x: -51, z: -38, rInner: 14, rOuter: 24 },
-  { x: -23.5, z: -8.5, rInner: 8, rOuter: 14 },
-  { x: -18, z: -80, rInner: 16, rOuter: 24 },
-  { x: 26, z: -65, rInner: 14, rOuter: 22 },
-  { x: 48, z: -21, rInner: 12, rOuter: 20 },
+  { x: -102, z: -66, rInner: 22, rOuter: 36 }, // DKTE campus courtyard
+  { x: -18, z: -144, rInner: 24, rOuter: 38 }, // Projects Expo plaza
+  { x: 84, z: -112, rInner: 20, rOuter: 34 }, // Experience site
+  { x: 118, z: -34, rInner: 20, rOuter: 34 }, // Skills skyline
+  { x: 92, z: 46, rInner: 22, rOuter: 34 }, // Koi sanctuary
 ];
 
 export function getTerrainHeight(x: number, z: number): number {
-  // Subtle undulating meadow valley
+  // Richer rolling hills across the expansive 440x440 valley!
   let h =
-    Math.sin(x * 0.045) * Math.cos(z * 0.042) * 1.65 +
-    (smoothNoise(x * 0.04 + 10, z * 0.04 - 5) - 0.5) * 2.2 +
-    (smoothNoise(x * 0.11, z * 0.11) - 0.5) * 0.55;
+    Math.sin(x * 0.028) * Math.cos(z * 0.026) * 3.1 +
+    (smoothNoise(x * 0.022 + 10, z * 0.022 - 5) - 0.5) * 4.6 +
+    (smoothNoise(x * 0.065, z * 0.065) - 0.5) * 1.15;
 
-  // Gentle bowl rise around the outer valley rim (creates dramatic horizon enclosure like reference!)
-  const distFromCenter = Math.hypot(x, z + 20);
-  if (distFromCenter > 56) {
-    const rim = Math.min(1, (distFromCenter - 56) / 38);
-    h += rim * rim * 14.5;
+  // Sweeping scenic green hill bowl rising naturally around outer playable valley edge (matches steps/198!)
+  const distFromCenter = Math.hypot(x - WORLD_CENTER_X, z - WORLD_CENTER_Z);
+  if (distFromCenter > 118) {
+    const rim = Math.min(1, (distFromCenter - 118) / 72);
+    h += rim * rim * 26.0;
   }
 
-  // Dramatic ridge wall behind cherry arch looking north from spawn (just like reference steps/49/media_0.png)
-  if (z < -82) {
-    const ridgeT = Math.min(1, (-82 - z) / 22);
-    h += ridgeT * 9;
+  // Dramatic ridge behind northern Expo horizon
+  if (z < -165) {
+    const ridgeT = Math.min(1, (-165 - z) / 38);
+    h += ridgeT * 14;
   }
 
-  // Flatten near road
   const roadDist = getDistanceToRoad(x, z);
   const roadFlatten =
-    roadDist < ROAD_WIDTH * 0.7 ? 1 : roadDist < ROAD_WIDTH * 2.0 ? 1 - (roadDist - ROAD_WIDTH * 0.7) / (ROAD_WIDTH * 1.3) : 0;
+    roadDist < ROAD_WIDTH * 0.72
+      ? 1
+      : roadDist < ROAD_WIDTH * 2.2
+        ? 1 - (roadDist - ROAD_WIDTH * 0.72) / (ROAD_WIDTH * 1.48)
+        : 0;
 
-  // Flatten near chapter plazas & cottage
   let zoneFlatten = roadFlatten;
   for (const zf of FLAT_ZONES) {
     const d = Math.hypot(x - zf.x, z - zf.z);
@@ -202,7 +245,8 @@ export function getTerrainHeight(x: number, z: number): number {
   return h * (1 - zoneFlatten * 0.94);
 }
 
-// Analytical obstacle collision registry so player never walks through walls/buildings/trunks
+// Single source of truth for EVERY building, entrance gate, cottage, kiosk, vehicle & prop!
+// Every coordinate passes through ensureOutsideCorridor() against ALL 3 connected roads.
 export interface CircleCollider {
   id: string;
   x: number;
@@ -210,107 +254,132 @@ export interface CircleCollider {
   radius: number;
 }
 
-// Single source of truth for EVERY landmark, building, signboard, vehicle & prop position!
-// Every entry is validated via ensureOutsideCorridor() against the real road spline, so rendered
-// meshes and physics colliders NEVER drift apart and NEVER block the walking corridor.
-function placeProp(x: number, z: number, radius: number, corridorHalf = 4.2): [number, number] {
+function placeProp(x: number, z: number, radius: number, corridorHalf = 4.6): [number, number] {
   return ensureOutsideCorridor(x, z, radius, corridorHalf);
 }
 
-const ARCH_POS = placeProp(-46.8, -32.8, 3.2, 4.4);
-const ARCH_ROT = 1.05;
-const ARCH_HALF = 3.2;
+const DKTE_GATE_POS = placeProp(-98, -56, 3.6, 5.2);
+const DKTE_GATE_ROT = 0.85;
+const DKTE_GATE_HALF = 3.8;
 
 export const LANDMARK_LAYOUT = {
-  spawnCottage: placeProp(-18.0, 16.0, 4.8),
-  selfieBooth: placeProp(SELFIE_BOOTH_POS[0], SELFIE_BOOTH_POS[1], 2.0),
-  selfieSign: placeProp(-10.8, 7.6, 1.4),
+  // AREA 01 — Starting Valley & Selfie Booth
+  spawnCottage: placeProp(-20.0, 22.0, 5.2, 5.2),
+  spawnAnnex: placeProp(-26.5, 16.5, 3.4, 5.0),
+  selfieBooth: placeProp(SELFIE_BOOTH_POS[0], SELFIE_BOOTH_POS[1], 2.2, 5.0),
+  selfieSign: placeProp(-8.6, 8.8, 1.4, 4.4),
 
-  ch1Cottage: placeProp(-23.5, -8.5, 4.4, 4.4),
-  ch1Cow: placeProp(-19.2, -4.0, 1.2, 4.4),
-  ch1Milestone: placeProp(-3.6, -11.6, 1.0, 4.4),
-  ch1Welcome: placeProp(-3.8, -14.2, 2.4, 4.4),
-  ch1Peak: placeProp(-2.5, -23.0, 8.2, 4.2),
+  // Chapter 01 — Stepped terrace & hillside village cluster
+  ch1Terrace: placeProp(-26, -31, 9.2, 5.0),
+  ch1CottageMain: placeProp(-34.5, -24.5, 4.4, 5.0),
+  ch1Milestone: placeProp(-4.5, -18.5, 1.0, 4.8),
+  ch1Welcome: placeProp(-2.5, -26.5, 2.4, 4.8),
+  ch1Peak: placeProp(-22, -45, 8.8, 5.0),
+  ch1Cow: placeProp(-24, -14.5, 1.2, 4.6),
 
-  ch2Building: placeProp(-55.0, -44.0, 6.2, 4.8),
-  ch2Court: placeProp(-48.2, -37.2, 3.8, 4.6),
-  ch2Arch: ARCH_POS,
-  ch2ArchRot: ARCH_ROT,
+  // AREA 02 — DKTE Campus & Engineering Quarter (west courtyard beside main road)
+  ch2Building: placeProp(-108, -76, 8.4, 5.4),
+  ch2Court: placeProp(-98, -69, 4.2, 5.0),
+  ch2Arch: DKTE_GATE_POS,
+  ch2ArchRot: DKTE_GATE_ROT,
   ch2ArchPillarL: [
-    ARCH_POS[0] - ARCH_HALF * Math.cos(ARCH_ROT),
-    ARCH_POS[1] + ARCH_HALF * Math.sin(ARCH_ROT),
+    DKTE_GATE_POS[0] - DKTE_GATE_HALF * Math.cos(DKTE_GATE_ROT),
+    DKTE_GATE_POS[1] + DKTE_GATE_HALF * Math.sin(DKTE_GATE_ROT),
   ] as [number, number],
   ch2ArchPillarR: [
-    ARCH_POS[0] + ARCH_HALF * Math.cos(ARCH_ROT),
-    ARCH_POS[1] - ARCH_HALF * Math.sin(ARCH_ROT),
+    DKTE_GATE_POS[0] + DKTE_GATE_HALF * Math.cos(DKTE_GATE_ROT),
+    DKTE_GATE_POS[1] - DKTE_GATE_HALF * Math.sin(DKTE_GATE_ROT),
   ] as [number, number],
-  ch2Rickshaw: placeProp(-44.2, -26.5, 1.8, 4.6), // designated parking bay beside DKTE entrance!
-  ch2Signpost: placeProp(-28.8, -38.5, 1.8, 4.4),
+  ch2Rickshaw: placeProp(-88, -46, 2.0, 5.2), // designated concrete parking bay!
+  ch2Signpost: placeProp(-62, -62, 1.8, 4.8),
 
-  ch3Arch: placeProp(-18.0, -83.0, 4.8, 4.8),
-  ch3Notes: placeProp(-4.8, -79.2, 2.2, 4.4),
-  ch3Bus: placeProp(-28.2, -76.5, 2.8, 4.4),
-  ch3Quaddle: placeProp(-20.2, -75.8, 1.1, 4.4),
-  ch3Camera: placeProp(-9.2, -76.2, 2.0, 4.2),
+  // AREA 03 — Sahyadri Residential Village (5 varied stylized houses + plaza well!)
+  villageHouse1: placeProp(-56, 22, 4.4, 5.0),
+  villageHouse2: placeProp(-72, 12, 4.8, 5.0),
+  villageHouse3: placeProp(-96, 18, 4.4, 5.0),
+  villageHouse4: placeProp(-70, 38, 4.6, 5.0),
+  villageHouse5: placeProp(-46, 48, 4.2, 5.0),
+  villageWell: placeProp(-68, 25, 1.8, 4.8),
 
-  ch4Crane: placeProp(30.0, -69.0, 1.6, 4.4),
-  ch4Kiosk1: placeProp(21.0, -67.5, 1.6, 4.4),
-  ch4Kiosk2: placeProp(26.2, -66.0, 1.6, 4.4),
-  ch4Kiosk3: placeProp(31.4, -62.4, 1.6, 4.4),
-  ch4Podium: placeProp(27.6, -61.8, 2.2, 4.4),
-  ch4Wip: placeProp(34.8, -64.5, 1.6, 4.4),
+  // AREA 05 — Projects Expo & Domed Pavilion (north hilltop plaza)
+  ch3Pavilion: placeProp(-18, -152, 8.2, 5.6),
+  ch3Arch: placeProp(-18, -141, 4.8, 5.2),
+  ch3Notes: placeProp(2, -138, 2.4, 5.0),
+  ch3Bus: placeProp(-34, -136, 2.9, 5.0),
+  ch3Quaddle: placeProp(-22, -133, 1.2, 4.8),
+  ch3Camera: placeProp(-6, -133, 2.2, 4.8),
 
-  ch5Controller: placeProp(46.8, -20.0, 2.8, 4.6),
-  ch5Skyscrapers: placeProp(53.2, -25.0, 4.8, 4.8),
+  // AREA 06 — Career District & Experience Site (northeast plateau)
+  ch4Crane: placeProp(84, -118, 1.8, 5.0),
+  ch4Office: placeProp(92, -108, 4.8, 5.2),
+  ch4Kiosk1: placeProp(68, -116, 1.8, 5.0),
+  ch4Kiosk2: placeProp(76, -114, 1.8, 5.0),
+  ch4Kiosk3: placeProp(82, -104, 1.8, 5.0),
+  ch4Podium: placeProp(72, -108, 2.2, 4.8),
+  ch4Wip: placeProp(90, -100, 1.6, 4.8),
 
-  ch6Phone: placeProp(44.0, 14.0, 3.0, 4.6),
-  ch6Gazebo: placeProp(37.0, 19.0, 3.0, 4.4),
-  ch6Torii: placeProp(50.5, 11.5, 2.8, 4.4),
-  ch6Pond: placeProp(50.5, 16.5, 3.4, 4.4),
+  // AREA 07 — Neon AI Metropolis & Skills Lab (east district)
+  ch5Controller: placeProp(112, -32, 3.0, 5.2),
+  ch5Skyscrapers: placeProp(124, -36, 6.2, 5.6),
+
+  // AREA 08 — Contact Shrine & Koi Garden (southeast sanctuary)
+  ch6Phone: placeProp(86, 42, 3.2, 5.2),
+  ch6Gazebo: placeProp(74, 54, 3.2, 5.0),
+  ch6Torii: placeProp(98, 34, 3.0, 5.0),
+  ch6Pond: placeProp(98, 44, 5.6, 5.0),
+  ch6Bridge: placeProp(98, 44, 1.0, 5.0), // decorative walkable bridge over pond!
 };
 
 const STATIC_COLLIDERS: CircleCollider[] = [
-  // Spawn-left cottage + booth + signboard
-  { id: 'spawn-cottage', x: LANDMARK_LAYOUT.spawnCottage[0], z: LANDMARK_LAYOUT.spawnCottage[1], radius: 4.8 },
-  { id: 'selfie-booth', x: LANDMARK_LAYOUT.selfieBooth[0], z: LANDMARK_LAYOUT.selfieBooth[1], radius: 2.0 },
+  { id: 'spawn-cottage', x: LANDMARK_LAYOUT.spawnCottage[0], z: LANDMARK_LAYOUT.spawnCottage[1], radius: 5.0 },
+  { id: 'spawn-annex', x: LANDMARK_LAYOUT.spawnAnnex[0], z: LANDMARK_LAYOUT.spawnAnnex[1], radius: 3.0 },
+  { id: 'selfie-booth', x: LANDMARK_LAYOUT.selfieBooth[0], z: LANDMARK_LAYOUT.selfieBooth[1], radius: 2.1 },
   { id: 'selfie-sign', x: LANDMARK_LAYOUT.selfieSign[0], z: LANDMARK_LAYOUT.selfieSign[1], radius: 1.2 },
-  // Ch 01 cottages & props (all outside road corridor!)
-  { id: 'ch1-cottage-a', x: LANDMARK_LAYOUT.ch1Cottage[0], z: LANDMARK_LAYOUT.ch1Cottage[1], radius: 4.4 },
+
+  { id: 'ch1-terrace', x: LANDMARK_LAYOUT.ch1Terrace[0], z: LANDMARK_LAYOUT.ch1Terrace[1], radius: 7.4 },
+  { id: 'ch1-cottage-a', x: LANDMARK_LAYOUT.ch1CottageMain[0], z: LANDMARK_LAYOUT.ch1CottageMain[1], radius: 4.2 },
   { id: 'ch1-milestone', x: LANDMARK_LAYOUT.ch1Milestone[0], z: LANDMARK_LAYOUT.ch1Milestone[1], radius: 0.9 },
-  { id: 'ch1-welcome', x: LANDMARK_LAYOUT.ch1Welcome[0], z: LANDMARK_LAYOUT.ch1Welcome[1], radius: 1.2 },
-  // Ch 02 DKTE campus (beside road — walk through arch freely!)
-  { id: 'ch2-building', x: LANDMARK_LAYOUT.ch2Building[0], z: LANDMARK_LAYOUT.ch2Building[1], radius: 6.2 },
-  { id: 'ch2-arch-l', x: LANDMARK_LAYOUT.ch2ArchPillarL[0], z: LANDMARK_LAYOUT.ch2ArchPillarL[1], radius: 0.72 },
-  { id: 'ch2-arch-r', x: LANDMARK_LAYOUT.ch2ArchPillarR[0], z: LANDMARK_LAYOUT.ch2ArchPillarR[1], radius: 0.72 },
-  { id: 'ch2-rickshaw', x: LANDMARK_LAYOUT.ch2Rickshaw[0], z: LANDMARK_LAYOUT.ch2Rickshaw[1], radius: 1.6 },
+  { id: 'ch1-welcome', x: LANDMARK_LAYOUT.ch1Welcome[0], z: LANDMARK_LAYOUT.ch1Welcome[1], radius: 1.4 },
+
+  { id: 'ch2-building', x: LANDMARK_LAYOUT.ch2Building[0], z: LANDMARK_LAYOUT.ch2Building[1], radius: 7.8 },
+  { id: 'ch2-arch-l', x: LANDMARK_LAYOUT.ch2ArchPillarL[0], z: LANDMARK_LAYOUT.ch2ArchPillarL[1], radius: 0.78 },
+  { id: 'ch2-arch-r', x: LANDMARK_LAYOUT.ch2ArchPillarR[0], z: LANDMARK_LAYOUT.ch2ArchPillarR[1], radius: 0.78 },
+  { id: 'ch2-rickshaw', x: LANDMARK_LAYOUT.ch2Rickshaw[0], z: LANDMARK_LAYOUT.ch2Rickshaw[1], radius: 1.7 },
   { id: 'ch2-signpost', x: LANDMARK_LAYOUT.ch2Signpost[0], z: LANDMARK_LAYOUT.ch2Signpost[1], radius: 0.9 },
-  // Ch 03 Projects expo billboards & props
+
+  { id: 'village-1', x: LANDMARK_LAYOUT.villageHouse1[0], z: LANDMARK_LAYOUT.villageHouse1[1], radius: 4.2 },
+  { id: 'village-2', x: LANDMARK_LAYOUT.villageHouse2[0], z: LANDMARK_LAYOUT.villageHouse2[1], radius: 4.6 },
+  { id: 'village-3', x: LANDMARK_LAYOUT.villageHouse3[0], z: LANDMARK_LAYOUT.villageHouse3[1], radius: 4.2 },
+  { id: 'village-4', x: LANDMARK_LAYOUT.villageHouse4[0], z: LANDMARK_LAYOUT.villageHouse4[1], radius: 4.4 },
+  { id: 'village-5', x: LANDMARK_LAYOUT.villageHouse5[0], z: LANDMARK_LAYOUT.villageHouse5[1], radius: 4.0 },
+  { id: 'village-well', x: LANDMARK_LAYOUT.villageWell[0], z: LANDMARK_LAYOUT.villageWell[1], radius: 1.3 },
+
+  { id: 'ch3-pavilion', x: LANDMARK_LAYOUT.ch3Pavilion[0], z: LANDMARK_LAYOUT.ch3Pavilion[1], radius: 7.0 },
   { id: 'ch3-board-center', x: LANDMARK_LAYOUT.ch3Arch[0], z: LANDMARK_LAYOUT.ch3Arch[1], radius: 3.8 },
   { id: 'ch3-notes', x: LANDMARK_LAYOUT.ch3Notes[0], z: LANDMARK_LAYOUT.ch3Notes[1], radius: 1.6 },
-  { id: 'ch3-bus', x: LANDMARK_LAYOUT.ch3Bus[0], z: LANDMARK_LAYOUT.ch3Bus[1], radius: 2.4 },
+  { id: 'ch3-bus', x: LANDMARK_LAYOUT.ch3Bus[0], z: LANDMARK_LAYOUT.ch3Bus[1], radius: 2.5 },
   { id: 'ch3-quaddle', x: LANDMARK_LAYOUT.ch3Quaddle[0], z: LANDMARK_LAYOUT.ch3Quaddle[1], radius: 1.0 },
   { id: 'ch3-camera', x: LANDMARK_LAYOUT.ch3Camera[0], z: LANDMARK_LAYOUT.ch3Camera[1], radius: 1.9 },
-  // Ch 04 Experience kiosks, podium & crane
+
   { id: 'ch4-crane', x: LANDMARK_LAYOUT.ch4Crane[0], z: LANDMARK_LAYOUT.ch4Crane[1], radius: 1.6 },
+  { id: 'ch4-office', x: LANDMARK_LAYOUT.ch4Office[0], z: LANDMARK_LAYOUT.ch4Office[1], radius: 4.0 },
   { id: 'ch4-kiosk-1', x: LANDMARK_LAYOUT.ch4Kiosk1[0], z: LANDMARK_LAYOUT.ch4Kiosk1[1], radius: 1.5 },
   { id: 'ch4-kiosk-2', x: LANDMARK_LAYOUT.ch4Kiosk2[0], z: LANDMARK_LAYOUT.ch4Kiosk2[1], radius: 1.5 },
   { id: 'ch4-kiosk-3', x: LANDMARK_LAYOUT.ch4Kiosk3[0], z: LANDMARK_LAYOUT.ch4Kiosk3[1], radius: 1.5 },
-  { id: 'ch4-podium', x: LANDMARK_LAYOUT.ch4Podium[0], z: LANDMARK_LAYOUT.ch4Podium[1], radius: 1.8 },
+  { id: 'ch4-podium', x: LANDMARK_LAYOUT.ch4Podium[0], z: LANDMARK_LAYOUT.ch4Podium[1], radius: 1.9 },
   { id: 'ch4-wip', x: LANDMARK_LAYOUT.ch4Wip[0], z: LANDMARK_LAYOUT.ch4Wip[1], radius: 1.0 },
-  // Ch 05 Skills monoliths
-  { id: 'ch5-controller', x: LANDMARK_LAYOUT.ch5Controller[0], z: LANDMARK_LAYOUT.ch5Controller[1], radius: 2.5 },
-  { id: 'ch5-tower-a', x: LANDMARK_LAYOUT.ch5Skyscrapers[0], z: LANDMARK_LAYOUT.ch5Skyscrapers[1], radius: 3.8 },
-  // Ch 06 Contact shrine & phone monolith
-  { id: 'ch6-phone', x: LANDMARK_LAYOUT.ch6Phone[0], z: LANDMARK_LAYOUT.ch6Phone[1], radius: 2.8 },
+
+  { id: 'ch5-controller', x: LANDMARK_LAYOUT.ch5Controller[0], z: LANDMARK_LAYOUT.ch5Controller[1], radius: 2.6 },
+  { id: 'ch5-tower-a', x: LANDMARK_LAYOUT.ch5Skyscrapers[0], z: LANDMARK_LAYOUT.ch5Skyscrapers[1], radius: 5.0 },
+
+  { id: 'ch6-phone', x: LANDMARK_LAYOUT.ch6Phone[0], z: LANDMARK_LAYOUT.ch6Phone[1], radius: 2.9 },
   { id: 'ch6-gazebo', x: LANDMARK_LAYOUT.ch6Gazebo[0], z: LANDMARK_LAYOUT.ch6Gazebo[1], radius: 2.9 },
-  { id: 'ch6-torii-l', x: LANDMARK_LAYOUT.ch6Torii[0] - 1.5, z: LANDMARK_LAYOUT.ch6Torii[1] - 1.6, radius: 0.7 },
-  { id: 'ch6-torii-r', x: LANDMARK_LAYOUT.ch6Torii[0] + 1.5, z: LANDMARK_LAYOUT.ch6Torii[1] + 1.6, radius: 0.7 },
+  { id: 'ch6-torii-l', x: LANDMARK_LAYOUT.ch6Torii[0] - 1.6, z: LANDMARK_LAYOUT.ch6Torii[1] - 1.6, radius: 0.7 },
+  { id: 'ch6-torii-r', x: LANDMARK_LAYOUT.ch6Torii[0] + 1.6, z: LANDMARK_LAYOUT.ch6Torii[1] + 1.6, radius: 0.7 },
 ];
 
-export const WORLD_PLAY_RADIUS = 80;
-export const PATH_CLEAR_HALF = 6.2; // keeps central dirt road (±3.7m) & sandy shoulders (±5.36m) + trailing camera completely unobstructed!
+export const PATH_CLEAR_HALF = 6.4;
 
-// Dynamic tree/pine/arch trunk colliders registered at runtime after placement validation
 let dynamicTreeColliders: CircleCollider[] = [];
 export function setDynamicTreeColliders(cols: CircleCollider[]) {
   dynamicTreeColliders = cols;
@@ -327,26 +396,25 @@ export interface PlacementOptions {
   minSpacing?: number;
 }
 
-// Single authoritative placement validator shared by trees, conifers, bushes, and large props.
-// Guarantees zero trunks/props ever overlap the walking corridor, spawn view, buildings, or chapter destinations.
+// Single authoritative placement validator shared by ALL trees, conifers, bushes & large props
 export function isValidPlacement(x: number, z: number, radius: number, opts: PlacementOptions = {}): boolean {
   const minRoad = opts.minRoadClearance ?? PATH_CLEAR_HALF;
   if (getDistanceToRoad(x, z) < minRoad + radius) return false;
 
-  const minSpawn = opts.minSpawnClearance ?? 10.5;
+  const minSpawn = opts.minSpawnClearance ?? 11.0;
   if (Math.hypot(x - SPAWN_POS[0], z - SPAWN_POS[1]) < minSpawn + radius) return false;
 
-  const minBooth = opts.minBoothClearance ?? 5.6;
+  const minBooth = opts.minBoothClearance ?? 6.2;
   if (Math.hypot(x - SELFIE_BOOTH_POS[0], z - SELFIE_BOOTH_POS[1]) < minBooth + radius) return false;
 
-  if (!opts.allowSpawnSightline && Math.abs(x) < 9.5 && z > 6 && z < 38) return false;
+  if (!opts.allowSpawnSightline && Math.abs(x) < 10.5 && z > 2 && z < 44) return false;
 
-  const minChapter = opts.minChapterClearance ?? 14.5;
+  const minChapter = opts.minChapterClearance ?? 16.0;
   if (CHAPTERS.some((ch) => Math.hypot(x - ch.position[0], z - ch.position[1]) < minChapter + radius)) {
     return false;
   }
 
-  const staticMargin = opts.staticMargin ?? 1.2;
+  const staticMargin = opts.staticMargin ?? 1.8;
   for (const col of STATIC_COLLIDERS) {
     if (Math.hypot(x - col.x, z - col.z) < col.radius + radius + staticMargin) return false;
   }
@@ -367,15 +435,12 @@ export function resolveWorldCollisions(x: number, z: number, playerRadius = 0.75
   let nx = x;
   let nz = z;
 
-  // Keep inside scenic valley boundary (with smooth circular pushback)
-  const cx = 0;
-  const cz = -20;
-  const dxC = nx - cx;
-  const dzC = nz - cz;
+  const dxC = nx - WORLD_CENTER_X;
+  const dzC = nz - WORLD_CENTER_Z;
   const distC = Math.hypot(dxC, dzC);
   if (distC > WORLD_PLAY_RADIUS) {
-    nx = cx + (dxC / distC) * WORLD_PLAY_RADIUS;
-    nz = cz + (dzC / distC) * WORLD_PLAY_RADIUS;
+    nx = WORLD_CENTER_X + (dxC / distC) * WORLD_PLAY_RADIUS;
+    nz = WORLD_CENTER_Z + (dzC / distC) * WORLD_PLAY_RADIUS;
   }
 
   for (const col of STATIC_COLLIDERS) {
@@ -407,29 +472,28 @@ export function resolveWorldCollisions(x: number, z: number, playerRadius = 0.75
 
 export type SurfaceType = 'grass' | 'dirt' | 'concrete' | 'wood' | 'stone';
 
-// Material-based surface detection matched precisely to rendered 3D world geometry!
 export function getSurfaceAt(x: number, z: number): SurfaceType {
-  // 1. Wood: Ch 06 Japanese gazebo deck & cottage / Selfie Booth wooden porches
-  if (Math.hypot(x - 37, z - 19) < 3.6) return 'wood';
-  if (Math.hypot(x - SELFIE_BOOTH_POS[0], z - (SELFIE_BOOTH_POS[1] + 2.4)) < 2.2) return 'wood';
-  if (Math.hypot(x - -18, z - 19.6) < 2.8) return 'wood';
-  if (Math.hypot(x - -20, z - -10) < 2.6) return 'wood';
+  // 1. Wood: Ch 06 gazebo deck, arched footbridge, Selfie Booth timber deck & cottage porches
+  if (Math.hypot(x - LANDMARK_LAYOUT.ch6Gazebo[0], z - LANDMARK_LAYOUT.ch6Gazebo[1]) < 3.6) return 'wood';
+  if (Math.hypot(x - LANDMARK_LAYOUT.ch6Bridge[0], z - LANDMARK_LAYOUT.ch6Bridge[1]) < 4.5) return 'wood';
+  if (Math.hypot(x - LANDMARK_LAYOUT.selfieBooth[0], z - LANDMARK_LAYOUT.selfieBooth[1]) < 3.2) return 'wood';
 
-  // 2. Stone: Ch 06 glowing dais ring, Ch 01 milestone pad, and elevated rocky ridge rim
-  if (Math.hypot(x - 44, z - 14) < 4.9) return 'stone';
-  if (Math.hypot(x - -8.8, z - -11.6) < 2.8) return 'stone';
-  if (getTerrainHeight(x, z) > 4.6) return 'stone';
+  // 2. Stone: Ch 06 dais & pond boulders, Ch 01 milestone & terrace, village well, rocky hill rims
+  if (Math.hypot(x - LANDMARK_LAYOUT.ch6Phone[0], z - LANDMARK_LAYOUT.ch6Phone[1]) < 5.2) return 'stone';
+  if (Math.hypot(x - LANDMARK_LAYOUT.ch1Milestone[0], z - LANDMARK_LAYOUT.ch1Milestone[1]) < 2.8) return 'stone';
+  if (Math.hypot(x - LANDMARK_LAYOUT.villageWell[0], z - LANDMARK_LAYOUT.villageWell[1]) < 3.2) return 'stone';
+  if (getTerrainHeight(x, z) > 8.5) return 'stone';
 
-  // 3. Concrete: Ch 02 DKTE basketball court & parking bay, Ch 03 Projects Expo slab, Ch 04 Experience kiosks
-  if (Math.hypot(x - LANDMARK_LAYOUT.ch2Court[0], z - LANDMARK_LAYOUT.ch2Court[1]) < 5.6) return 'concrete';
-  if (Math.hypot(x - LANDMARK_LAYOUT.ch2Rickshaw[0], z - LANDMARK_LAYOUT.ch2Rickshaw[1]) < 3.6) return 'concrete';
-  if (Math.hypot(x - LANDMARK_LAYOUT.ch3Arch[0], z - (LANDMARK_LAYOUT.ch3Arch[1] + 5)) < 11.5) return 'concrete';
-  if (Math.hypot(x - LANDMARK_LAYOUT.ch4Kiosk2[0], z - LANDMARK_LAYOUT.ch4Kiosk2[1]) < 9.0) return 'concrete';
+  // 3. Concrete: DKTE basketball court & parking bay, Projects Expo plaza, Experience site
+  if (Math.hypot(x - LANDMARK_LAYOUT.ch2Court[0], z - LANDMARK_LAYOUT.ch2Court[1]) < 5.8) return 'concrete';
+  if (Math.hypot(x - LANDMARK_LAYOUT.ch2Rickshaw[0], z - LANDMARK_LAYOUT.ch2Rickshaw[1]) < 3.8) return 'concrete';
+  if (Math.hypot(x - LANDMARK_LAYOUT.ch3Arch[0], z - (LANDMARK_LAYOUT.ch3Arch[1] - 4)) < 14.0) return 'concrete';
+  if (Math.hypot(x - LANDMARK_LAYOUT.ch4Kiosk2[0], z - LANDMARK_LAYOUT.ch4Kiosk2[1]) < 12.0) return 'concrete';
 
-  // 4. Dirt: Winding sandy valley road
+  // 4. Dirt: Main circuit + Residential Village branch + Autumn Forest path
   if (getRoadMask(x, z) > 0.32) return 'dirt';
 
-  // 5. Grass: Valley meadow (default earthy turf!)
+  // 5. Grass: Rolling meadow valley
   return 'grass';
 }
 

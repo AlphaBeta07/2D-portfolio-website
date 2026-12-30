@@ -13,7 +13,7 @@ export const sharedWindUniforms = {
   uWindDir: { value: new THREE.Vector2(0.28, -0.96) },
   uWindStrength: { value: 0.42 }, // total current strength (base + gust)
   uGust: { value: 0.0 }, // 0..1 current gust envelope
-  uPlayerPos: { value: new THREE.Vector3(0, 0, 34) },
+  uPlayerPos: { value: new THREE.Vector3(0, 0, 40) },
   uPlayerSpeed: { value: 0.0 },
 };
 

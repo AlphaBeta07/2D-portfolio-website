@@ -155,8 +155,8 @@ export function AnimatedBushes({ isMobile }: { isMobile: boolean }) {
   const bushRef = useRef<THREE.InstancedMesh>(null);
   const flowerRef = useRef<THREE.InstancedMesh>(null);
   const bushTex = useMemo(() => getBushSprigTexture(), []);
-  const bushCount = isMobile ? 75 : 145;
-  const flowerCount = isMobile ? 220 : 520;
+  const bushCount = isMobile ? 110 : 250;
+  const flowerCount = isMobile ? 320 : 860;
 
   const { bushData, flowerData } = useMemo(() => {
     const rand = seededRandom(8080);
@@ -165,23 +165,23 @@ export function AnimatedBushes({ isMobile }: { isMobile: boolean }) {
 
     // Hero foreground feathery yellow-green sprig bushes framing the spawn road (every position validated!)
     const heroBushes: [number, number, number, string][] = [
-      [-9.2, 22.0, 1.18, '#dcd21e'],
-      [-8.0, 17.5, 1.02, '#d5cb1a'],
-      [-11.2, 18.2, 0.96, '#e2d824'],
-      [6.4, 22.8, 1.12, '#e0d622'],
-      [8.8, 18.4, 1.25, '#d5cb1a'],
-      [6.8, 12.2, 0.98, '#dad020'],
-      [-8.4, 10.6, 0.92, '#4ba032'],
-      [10.4, 20.6, 0.88, '#c9c21a'],
+      [-9.6, 27.5, 1.18, '#dcd21e'],
+      [-8.4, 22.8, 1.02, '#d5cb1a'],
+      [-11.8, 22.6, 0.96, '#e2d824'],
+      [7.2, 28.4, 1.12, '#e0d622'],
+      [9.4, 23.2, 1.25, '#d5cb1a'],
+      [7.4, 16.2, 0.98, '#dad020'],
+      [-8.8, 15.2, 0.92, '#4ba032'],
+      [11.2, 25.4, 0.88, '#c9c21a'],
     ];
     heroBushes.forEach(([x, z, s, c]) => {
       if (
         !isValidPlacement(x, z, 0.65 * s, {
-          minRoadClearance: 5.15,
+          minRoadClearance: 5.3,
           minSpawnClearance: 7.5,
           minBoothClearance: 4.5,
-          minChapterClearance: 9.8,
-          staticMargin: 0.9,
+          minChapterClearance: 10.0,
+          staticMargin: 1.0,
           allowSpawnSightline: true,
         })
       ) {
@@ -194,16 +194,16 @@ export function AnimatedBushes({ isMobile }: { isMobile: boolean }) {
     let tries = 0;
     while (bd.length < bushCount && tries < bushCount * 14) {
       tries++;
-      const x = (rand() - 0.5) * 140;
-      const z = (rand() - 0.5) * 140 - 16;
+      const x = (rand() - 0.5) * 300;
+      const z = (rand() - 0.5) * 300 - 28;
       const s = 0.68 + rand() * 0.62;
       if (
         !isValidPlacement(x, z, 0.65 * s, {
-          minRoadClearance: 5.3,
+          minRoadClearance: 5.5,
           minSpawnClearance: 8.5,
           minBoothClearance: 4.8,
-          minChapterClearance: 10.0,
-          staticMargin: 1.0,
+          minChapterClearance: 11.0,
+          staticMargin: 1.2,
         })
       ) {
         continue;
@@ -222,8 +222,8 @@ export function AnimatedBushes({ isMobile }: { isMobile: boolean }) {
     tries = 0;
     while (fd.length < flowerCount && tries < flowerCount * 8) {
       tries++;
-      const x = (rand() - 0.5) * 135;
-      const z = (rand() - 0.5) * 135 - 16;
+      const x = (rand() - 0.5) * 290;
+      const z = (rand() - 0.5) * 290 - 28;
       if (getRoadMask(x, z) > 0.12) continue;
       fd.push({
         x,

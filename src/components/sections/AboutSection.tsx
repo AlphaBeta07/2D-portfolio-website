@@ -34,13 +34,30 @@ export default function AboutSection() {
   const highlightReading = useRef<HighlighterRef>(null);
   const highlightMovies = useRef<HighlighterRef>(null);
 
-  // State to track when section is mounted
+  // State to track when section is mounted + lazy-load below-the-fold SVG portrait
   const [triggerEl, setTriggerEl] = useState<HTMLElement | null>(null);
+  const [portraitVisible, setPortraitVisible] = useState(false);
 
   // Set trigger after mount
   useEffect(() => {
-    if (aboutSectionRef.current) {
-      setTriggerEl(aboutSectionRef.current);
+    const el = aboutSectionRef.current;
+    if (el) {
+      setTriggerEl(el);
+      if (typeof IntersectionObserver === 'undefined') {
+        setPortraitVisible(true);
+        return;
+      }
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            setPortraitVisible(true);
+            io.disconnect();
+          }
+        },
+        { rootMargin: '320px' }
+      );
+      io.observe(el);
+      return () => io.disconnect();
     }
   }, [aboutSectionRef]);
 
@@ -107,15 +124,17 @@ export default function AboutSection() {
                 />
               </clipPath>
             </defs>
-            <image
-              href='/profile.jpg'
-              x='-150'
-              y='-280'
-              width='1300'
-              height='1300'
-              preserveAspectRatio='xMidYMid slice'
-              clipPath='url(#profileClip)'
-            />
+            {portraitVisible && (
+              <image
+                href='/profile.jpg'
+                x='-150'
+                y='-280'
+                width='1300'
+                height='1300'
+                preserveAspectRatio='xMidYMid slice'
+                clipPath='url(#profileClip)'
+              />
+            )}
             <use
               href='#profilePath'
               fill='none'

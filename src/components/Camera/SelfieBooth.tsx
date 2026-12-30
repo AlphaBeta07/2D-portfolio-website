@@ -228,7 +228,7 @@ export function SelfieBooth() {
                 {camActive ? (
                   <video ref={videoRef} playsInline muted className="w-full h-full object-cover -scale-x-100" />
                 ) : photoSrc ? (
-                  <img src={photoSrc} alt="Polaroid capture" className="w-full h-full object-cover" />
+                  <img src={photoSrc} alt="Polaroid capture" decoding="async" className="w-full h-full object-cover" />
                 ) : (
                   <User className="w-24 h-24 text-[#7c7492]" strokeWidth={1.3} />
                 )}

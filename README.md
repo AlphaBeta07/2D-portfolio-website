@@ -18,7 +18,7 @@ Built on top of the existing Next.js 15 / React 19 / TypeScript / Tailwind CSS v
   5. **Chapter 05 — Skills Lab** (neon `AI · ML · RAG` skyline, giant controller monolith, orbiting skill totem cubes)
   6. **Chapter 06 — Contact Shrine** (giant cyan glowing retro flip-phone kiosk `CONNECT ME NOW!`, crimson torii gate, koi pond, wooden gazebo)
 - **Sony A7C II EVF Camera Viewfinder (`SPACE` / `C`):** 3:2 optical frame with corner brackets, rule-of-thirds, scrolling compass tape, live raycast distance, `24–105mm` vertical focal-length slider, autofocus lock (`#7dff8a`), shutter flash, decremented frame counter (`999`), real full-colour WebGL snapshot capture, and Polaroid printer animation.
-- **24-Page Dot-Grid Craft Scrapbook (`B`):** 12 spreads covering Cover/Contents, all 6 chapters (including all 8 projects, internships, campus leadership, achievements, interactive filterable skills matrix, contact & resume PDF download), and your captured Camera Roll + Guest Selfie gallery. Includes hold-`Enter`-to-unlock-all shortcut, page-turn audio, and touch swipe.
+- **18-Page Dot-Grid Craft Scrapbook (`B`):** 9 spreads covering Cover/Contents, all 6 chapters (including all 8 projects together on Spread 3 · pages 7–8, internships, campus leadership, achievements, all 5 interactive filterable skill categories together on Spread 6 · pages 13–14, contact & resume PDF download), and your captured Camera Roll + Guest Selfie gallery. Includes hold-`Enter`-to-unlock-all shortcut, page-turn audio, and touch swipe.
 - **Polaroid Selfie Booth (`E` near booth or from Scrapbook):** Requests webcam permission only on explicit click, plus `Choose a photo` upload and `World Postcard` fallback. Customize frame colors, stickers, and handwritten captions; export high-res PNG or pin straight into the scrapbook.
 - **Guiding Wind & Living Environment (`Environment/`):** Centralized `WindController.ts` drives GPU-instanced curved meadow grass (`AnimatedGrass.tsx`, player proximity parting & distance fade), multi-cluster valley trees + hierarchical pines + twin cherry arch (`AnimatedTrees.tsx`, fused trunk/canopy wind sway), swaying bushes & wildflowers (`AnimatedBushes.tsx`), fluttering multi-shape falling leaves (`FallingLeaves.tsx`), sunlit pollen/dust motes (`EnvironmentalParticles.tsx`), tapered Guiding Wind streaks (`GuidingWind.tsx`), stylized lighting & dynamic chapter fog (`EnvironmentLighting.tsx`), and synchronized wind/foliage-rustle Web Audio (`WindAudio.tsx`). Trigger gusts anytime with `G`.
 - **Simple UI (`/simple`):** Full internal route rendering the **complete original 2D portfolio** from `AlphaBeta07/2D-portfolio-website` (`HeroSection`, `AboutSection`, `ExperienceSection`, `PortfolioSection`, `ContactsSection`, `LenisWrapper`, `FlowerLoader`, `PageTransition`, `CustomCursor`, and `/portfolio/[slug]` project pages) with isolated CSS — zero iframe, zero external redirect, plus a `3D World →` switcher back to `/world`.
@@ -65,7 +65,7 @@ src/
 │   ├── Experience/          # World.tsx, ColorRestorePass.tsx, TerrainAndFoliage.tsx,
 │   │                        # ChapterDioramas.tsx, Player.tsx, CameraController.tsx,
 │   │                        # GuidingWind.tsx, InkMesh.tsx
-│   ├── Scrapbook/           # Scrapbook.tsx (24-page interactive craft notebook)
+│   ├── Scrapbook/           # Scrapbook.tsx (18-page interactive craft notebook)
 │   └── UI/                  # LoadingScreen.tsx, WorldHUD.tsx, Minimap.tsx, BodyMode.tsx
 ├── data/
 │   └── portfolioData.ts     # All authentic profile, project, experience & chapter data

@@ -13,8 +13,16 @@ import {
 } from '@/data/portfolioData';
 import { usePortfolioStore } from '@/store/usePortfolioStore';
 import { audioEngine } from '@/lib/audioEngine';
+import { preloadImages } from '@/lib/textureCache';
+import { SmartImage } from '@/components/UI/SmartImage';
 
-const TOTAL_SPREADS = 12; // 24 pages total matching pranaybisht.com!
+const TOTAL_SPREADS = 9; // 18 pages total (all 8 projects on pp. 7–8, all 5 skill groups on pp. 13–14)
+
+function getSpreadImageUrls(spread: number): string[] {
+  if (spread === 1) return [PROFILE.portrait];
+  if (spread === 3) return PROJECTS.filter((p) => !p.isBlueprint).map((p) => p.image);
+  return [];
+}
 
 // Small handcrafted SVG die-cut stickers for Cover & spreads
 function KoiSticker() {
@@ -100,22 +108,28 @@ function LockedSpread({ chId }: { chId: number }) {
 
 function ProjectMiniCard({ p }: { p: ProjectEntry }) {
   return (
-    <div className="bg-white p-2.5 border border-neutral-300 shadow-sm hover:shadow-md transition-shadow">
-      <div className="flex gap-3 items-start">
-        <div className="w-24 sm:w-28 aspect-[3/2] shrink-0 overflow-hidden bg-neutral-900 border border-neutral-200">
+    <div className="bg-white p-2 border border-neutral-300 shadow-xs hover:shadow-md transition-shadow">
+      <div className="flex gap-2.5 items-start">
+        <div className="w-[84px] sm:w-[92px] aspect-[3/2] shrink-0 overflow-hidden bg-neutral-900 border border-neutral-200">
           {p.isBlueprint ? (
             <div className="w-full h-full flex flex-col items-center justify-center bg-[#0c192c] text-cyan-300 p-1 text-center">
-              <span className="font-display text-[9px] font-bold tracking-wider leading-tight">{p.title}</span>
-              <span className="text-[7px] text-neutral-300 mt-0.5">{p.tech.slice(0, 2).join(' · ')}</span>
+              <span className="font-display text-[8px] font-bold tracking-wider leading-tight">{p.title}</span>
+              <span className="text-[7px] text-neutral-300 mt-0.5 truncate max-w-full">{p.tech.slice(0, 2).join(' · ')}</span>
             </div>
           ) : (
-            <img src={p.image} alt={p.title} className="w-full h-full object-cover" />
+            <SmartImage
+              src={p.image}
+              alt={p.title}
+              className="w-full h-full object-cover"
+              containerClassName="relative w-full h-full"
+              fallbackLabel={p.title}
+            />
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <h4 className="font-hand text-xl font-bold text-[#111] leading-none">{p.title}</h4>
-            <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-start justify-between gap-1.5">
+            <h4 className="font-hand text-[19px] font-bold text-[#111] leading-none truncate">{p.title}</h4>
+            <div className="flex items-center gap-1 shrink-0 pt-0.5">
               {p.liveUrl && (
                 <a
                   href={p.liveUrl}
@@ -124,7 +138,7 @@ function ProjectMiniCard({ p }: { p: ProjectEntry }) {
                   className="text-neutral-700 hover:text-[#dc2626]"
                   title="Live website"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="w-3 h-3" />
                 </a>
               )}
               {p.githubUrl && (
@@ -135,32 +149,56 @@ function ProjectMiniCard({ p }: { p: ProjectEntry }) {
                   className="text-neutral-700 hover:text-[#111]"
                   title="GitHub repository"
                 >
-                  <Github className="w-3.5 h-3.5" />
+                  <Github className="w-3 h-3" />
                 </a>
               )}
             </div>
           </div>
-          <p className="font-note text-[12px] text-neutral-600 leading-snug mt-1">{p.tagline}</p>
-          <div className="flex flex-wrap gap-1 mt-1.5">
+          <p className="font-note text-[11px] text-neutral-600 leading-snug mt-0.5 line-clamp-1">{p.tagline}</p>
+          <div className="flex flex-wrap gap-1 mt-1">
             {p.tech.slice(0, 4).map((t) => (
-              <span key={t} className="px-1.5 py-0.5 bg-[#f1efe6] border border-neutral-300 font-display text-[9px] text-[#111]">
+              <span key={t} className="px-1.5 py-[1px] bg-[#f1efe6] border border-neutral-300 font-display text-[8px] leading-tight text-[#111]">
                 {t}
               </span>
             ))}
           </div>
         </div>
       </div>
+      <p className="font-note text-[10px] text-neutral-600 leading-[1.3] mt-1 line-clamp-2">{p.description}</p>
+    </div>
+  );
+}
+
+function SkillGroupCard({ grp }: { grp: (typeof SKILL_GROUPS)[number] }) {
+  return (
+    <div className="bg-white border border-neutral-300 p-3 shadow-xs">
+      <div className="font-display text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: grp.color }}>
+        {grp.group}
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {grp.items.map((item) => (
+          <span
+            key={item.name}
+            className="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 border border-neutral-800 bg-[#fafaf8] font-display text-[10.5px] font-semibold hover:-translate-y-0.5 hover:shadow-md transition-all"
+          >
+            {item.name}
+            <span className="text-[8px] px-1 py-0.5 text-white rounded-xs leading-none" style={{ backgroundColor: grp.color }}>
+              {item.tag}
+            </span>
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
 
 function getChapterForSpread(spread: number): number | null {
-  if (spread === 0 || spread === 11) return null;
+  if (spread === 0 || spread === 8) return null;
   if (spread === 1) return 1;
   if (spread === 2) return 2;
-  if (spread >= 3 && spread <= 5) return 3;
-  if (spread >= 6 && spread <= 7) return 4;
-  if (spread >= 8 && spread <= 9) return 5;
+  if (spread === 3) return 3;
+  if (spread === 4 || spread === 5) return 4;
+  if (spread === 6) return 5;
   return 6;
 }
 
@@ -240,6 +278,20 @@ export function Scrapbook() {
       stopHold();
     };
   }, [scrapbookOpen, spread, allUnlocked, goSpread, startHold, stopHold]);
+
+  // Progressive spread preloading: load images only for the visible spread & its immediate unlocked neighbors!
+  useEffect(() => {
+    if (!scrapbookOpen) return;
+    const candidates = [spread, spread + 1, spread - 1];
+    const urls: string[] = [];
+    for (const s of candidates) {
+      if (s < 0 || s >= TOTAL_SPREADS) continue;
+      const cid = getChapterForSpread(s);
+      if (cid !== null && !unlocked.includes(cid)) continue;
+      urls.push(...getSpreadImageUrls(s));
+    }
+    if (urls.length > 0) preloadImages(urls, 'low');
+  }, [scrapbookOpen, spread, unlocked]);
 
   if (!scrapbookOpen) return null;
 
@@ -335,6 +387,9 @@ export function Scrapbook() {
                         <button
                           key={ch.id}
                           onClick={() => goSpread(ch.spreadIndex)}
+                          onMouseEnter={() => {
+                            if (done) preloadImages(getSpreadImageUrls(ch.spreadIndex), 'low');
+                          }}
                           className="w-full py-3 flex items-center justify-between text-left group hover:bg-black/[0.03] px-2 transition-colors cursor-pointer"
                         >
                           <span className="flex items-center gap-3">
@@ -371,10 +426,12 @@ export function Scrapbook() {
                     CHAPTER 01 · INTRODUCTION
                   </div>
                   <div className="bg-white p-3 pb-5 shadow-md border border-neutral-300 -rotate-2 w-56 sm:w-64">
-                    <img
+                    <SmartImage
                       src={PROFILE.portrait}
                       alt={PROFILE.name}
-                      className="w-full aspect-square object-cover border border-neutral-200"
+                      containerClassName="relative w-full aspect-square border border-neutral-200 overflow-hidden"
+                      className="w-full h-full object-cover"
+                      fallbackLabel={PROFILE.name}
                     />
                     <div className="font-hand text-2xl text-center text-[#111] mt-2 leading-none">
                       {PROFILE.name}
@@ -449,62 +506,40 @@ export function Scrapbook() {
               </div>
             )}
 
-            {/* SPREAD 3: CH 03 PROJECTS I (Pages 7–8) */}
+            {/* SPREAD 3: CH 03 ALL PROJECTS (Pages 7–8 ONLY) */}
             {spread === 3 && !isLocked && (
               <div className="grid grid-cols-1 md:grid-cols-2 w-full h-full min-h-[460px]">
-                <div className="p-6 sm:p-8 flex flex-col justify-center gap-4 border-b md:border-b-0 md:border-r border-neutral-300/70">
-                  <div className="font-display text-[10px] tracking-[0.2em] text-emerald-700 font-bold uppercase">
-                    Chapter 03 · Featured Builds (1/3)
+                <div className="px-5 sm:px-7 pt-4 pb-6 md:pb-8 flex flex-col justify-center gap-2 border-b md:border-b-0 md:border-r border-neutral-300/70">
+                  <div className="min-h-[46px] flex flex-col justify-end mb-0.5">
+                    <div className="font-display text-[9.5px] tracking-[0.2em] text-emerald-700 font-bold uppercase leading-tight">
+                      Chapter 03 · All Projects (1–4 of {PROJECTS.length})
+                    </div>
+                    <h3 className="font-hand text-[28px] font-bold text-[#1a2230] leading-none mt-0.5">
+                      <span className="sky-underline">AI, Vision &amp; Apps</span>
+                    </h3>
                   </div>
-                  <h3 className="font-hand text-4xl font-bold text-[#1a2230]">
-                    <span className="sky-underline">ThreadCounty &amp; PuneBus</span>
-                  </h3>
-                  <ProjectMiniCard p={PROJECTS[0]} />
-                  <p className="font-note text-xs text-neutral-700 leading-relaxed">{PROJECTS[0].description}</p>
+                  {PROJECTS.slice(0, 4).map((p) => (
+                    <ProjectMiniCard key={p.slug} p={p} />
+                  ))}
                 </div>
-                <div className="p-6 sm:p-8 flex flex-col justify-center gap-4">
-                  <ProjectMiniCard p={PROJECTS[1]} />
-                  <p className="font-note text-xs text-neutral-700 leading-relaxed">{PROJECTS[1].description}</p>
+                <div className="px-5 sm:px-7 pt-4 pb-6 md:pb-8 flex flex-col justify-center gap-2">
+                  <div className="min-h-[46px] flex flex-col justify-end mb-0.5">
+                    <div className="font-display text-[9.5px] tracking-[0.2em] text-emerald-700 font-bold uppercase leading-tight">
+                      Chapter 03 · All Projects (5–{PROJECTS.length} of {PROJECTS.length})
+                    </div>
+                    <h3 className="font-hand text-[28px] font-bold text-[#1a2230] leading-none mt-0.5">
+                      <span className="sky-underline">Robotics &amp; Web</span>
+                    </h3>
+                  </div>
+                  {PROJECTS.slice(4).map((p) => (
+                    <ProjectMiniCard key={p.slug} p={p} />
+                  ))}
                 </div>
               </div>
             )}
 
-            {/* SPREAD 4: CH 03 PROJECTS II (Pages 9–10) */}
+            {/* SPREAD 4: CH 04 EXPERIENCE (Pages 9–10) */}
             {spread === 4 && !isLocked && (
-              <div className="grid grid-cols-1 md:grid-cols-2 w-full h-full min-h-[460px]">
-                <div className="p-6 sm:p-8 flex flex-col justify-center gap-3.5 border-b md:border-b-0 md:border-r border-neutral-300/70">
-                  <div className="font-display text-[10px] tracking-[0.2em] text-emerald-700 font-bold uppercase">
-                    Chapter 03 · Featured Builds (2/3)
-                  </div>
-                  <ProjectMiniCard p={PROJECTS[2]} />
-                  <p className="font-note text-xs text-neutral-700 leading-relaxed">{PROJECTS[2].description}</p>
-                </div>
-                <div className="p-6 sm:p-8 flex flex-col justify-center gap-3.5">
-                  <ProjectMiniCard p={PROJECTS[3]} />
-                  <ProjectMiniCard p={PROJECTS[4]} />
-                </div>
-              </div>
-            )}
-
-            {/* SPREAD 5: CH 03 PROJECTS III (Pages 11–12) */}
-            {spread === 5 && !isLocked && (
-              <div className="grid grid-cols-1 md:grid-cols-2 w-full h-full min-h-[460px]">
-                <div className="p-6 sm:p-8 flex flex-col justify-center gap-3.5 border-b md:border-b-0 md:border-r border-neutral-300/70">
-                  <div className="font-display text-[10px] tracking-[0.2em] text-emerald-700 font-bold uppercase">
-                    Chapter 03 · Robotics &amp; Web (3/3)
-                  </div>
-                  <ProjectMiniCard p={PROJECTS[5]} />
-                  <ProjectMiniCard p={PROJECTS[6]} />
-                </div>
-                <div className="p-6 sm:p-8 flex flex-col justify-center gap-3.5">
-                  <ProjectMiniCard p={PROJECTS[7]} />
-                  <p className="font-note text-xs text-neutral-700 leading-relaxed">{PROJECTS[7].description}</p>
-                </div>
-              </div>
-            )}
-
-            {/* SPREAD 6: CH 04 EXPERIENCE (Pages 13–14) */}
-            {spread === 6 && !isLocked && (
               <div className="grid grid-cols-1 md:grid-cols-2 w-full h-full min-h-[460px]">
                 <div className="p-6 sm:p-8 flex flex-col justify-center gap-3 border-b md:border-b-0 md:border-r border-neutral-300/70">
                   <div className="font-display text-[10px] tracking-[0.2em] text-amber-700 font-bold uppercase">
@@ -543,8 +578,8 @@ export function Scrapbook() {
               </div>
             )}
 
-            {/* SPREAD 7: CH 04 LEADERSHIP & HONORS (Pages 15–16) */}
-            {spread === 7 && !isLocked && (
+            {/* SPREAD 5: CH 04 LEADERSHIP & HONORS (Pages 11–12) */}
+            {spread === 5 && !isLocked && (
               <div className="grid grid-cols-1 md:grid-cols-2 w-full h-full min-h-[460px]">
                 <div className="p-6 sm:p-8 flex flex-col justify-center gap-3 border-b md:border-b-0 md:border-r border-neutral-300/70">
                   <h3 className="font-hand text-3xl font-bold text-[#1a2230]">
@@ -577,70 +612,65 @@ export function Scrapbook() {
               </div>
             )}
 
-            {/* SPREAD 8 & 9: CH 05 INTERACTIVE SKILLS STAMP BOARD (Pages 17–20) */}
-            {(spread === 8 || spread === 9) && !isLocked && (
+            {/* SPREAD 6: CH 05 INTERACTIVE SKILLS STAMP BOARD (Pages 13–14 ONLY) */}
+            {spread === 6 && !isLocked && (
               <div className="grid grid-cols-1 md:grid-cols-2 w-full h-full min-h-[460px]">
-                <div className="p-6 sm:p-8 flex flex-col justify-center border-b md:border-b-0 md:border-r border-neutral-300/70">
-                  <div className="font-display text-[10px] tracking-[0.2em] text-violet-700 font-bold uppercase mb-2">
-                    Chapter 05 · Interactive Stack
-                  </div>
-                  <h3 className="font-hand text-4xl font-bold text-[#1a2230] mb-3">
-                    <span className="sky-underline">Tools I Build With</span>
-                  </h3>
-                  <div className="flex flex-wrap gap-1.5 mb-4">
-                    <button
-                      onClick={() => setSelectedSkillGroup('ALL')}
-                      className={`px-2.5 py-1 font-display text-[10px] uppercase border cursor-pointer ${
-                        selectedSkillGroup === 'ALL' ? 'bg-[#111] text-white border-[#111]' : 'bg-white text-[#111] border-neutral-400'
-                      }`}
-                    >
-                      All
-                    </button>
-                    {SKILL_GROUPS.map((g) => (
+                <div className="px-5 sm:px-7 pt-5 pb-6 md:pb-8 flex flex-col justify-center gap-3 border-b md:border-b-0 md:border-r border-neutral-300/70">
+                  <div>
+                    <div className="font-display text-[10px] tracking-[0.2em] text-violet-700 font-bold uppercase mb-1">
+                      Chapter 05 · Interactive Stack
+                    </div>
+                    <h3 className="font-hand text-3xl sm:text-4xl font-bold text-[#1a2230] leading-none mb-3">
+                      <span className="sky-underline">Tools I Build With</span>
+                    </h3>
+                    <div className="flex flex-wrap gap-1.5 mb-2.5">
                       <button
-                        key={g.group}
-                        onClick={() => setSelectedSkillGroup(g.group)}
-                        className={`px-2.5 py-1 font-display text-[10px] uppercase border cursor-pointer ${
-                          selectedSkillGroup === g.group ? 'bg-[#111] text-white border-[#111]' : 'bg-white text-[#111] border-neutral-400'
+                        onClick={() => setSelectedSkillGroup('ALL')}
+                        className={`px-2 py-1 font-display text-[9.5px] uppercase border cursor-pointer ${
+                          selectedSkillGroup === 'ALL' ? 'bg-[#111] text-white border-[#111]' : 'bg-white text-[#111] border-neutral-400 hover:border-[#111]'
                         }`}
                       >
-                        {g.group.split(' ')[0]}
+                        All
                       </button>
-                    ))}
+                      {SKILL_GROUPS.map((g) => (
+                        <button
+                          key={g.group}
+                          onClick={() => setSelectedSkillGroup(g.group)}
+                          className={`px-2 py-1 font-display text-[9.5px] uppercase border cursor-pointer ${
+                            selectedSkillGroup === g.group ? 'bg-[#111] text-white border-[#111]' : 'bg-white text-[#111] border-neutral-400 hover:border-[#111]'
+                          }`}
+                        >
+                          {g.group.split(' ')[0]}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="font-note text-xs text-neutral-600 leading-snug">
+                      {selectedSkillGroup === 'ALL'
+                        ? 'All 5 categories (30 tools) powering my AI pipelines, full-stack systems, and WebGL experiments.'
+                        : `Filtering ${selectedSkillGroup}. Click "All" to view all 5 categories together.`}
+                    </p>
                   </div>
-                  <p className="font-note text-sm text-neutral-600">
-                    Click any category stamp to inspect the tools powering my AI pipelines, full-stack systems, and WebGL experiments.
-                  </p>
+                  {selectedSkillGroup === 'ALL' && (
+                    <div className="flex flex-col gap-3">
+                      {SKILL_GROUPS.slice(0, 2).map((grp) => (
+                        <SkillGroupCard key={grp.group} grp={grp} />
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <div className="p-6 sm:p-8 flex flex-col justify-center gap-3">
-                  {SKILL_GROUPS.filter((g) => selectedSkillGroup === 'ALL' || g.group === selectedSkillGroup)
-                    .slice(spread === 8 ? 0 : 2, spread === 8 ? 3 : 5)
-                    .map((grp) => (
-                      <div key={grp.group} className="bg-white border border-neutral-300 p-3">
-                        <div className="font-display text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: grp.color }}>
-                          {grp.group}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {grp.items.map((item) => (
-                            <span
-                              key={item.name}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 border border-neutral-800 bg-[#fafaf8] font-display text-[11px] font-semibold hover:-translate-y-0.5 hover:shadow-md transition-all"
-                            >
-                              {item.name}
-                              <span className="text-[8px] px-1 py-0.5 text-white rounded-xs" style={{ backgroundColor: grp.color }}>
-                                {item.tag}
-                              </span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
+                <div className="px-5 sm:px-7 pt-5 pb-6 md:pb-8 flex flex-col justify-center gap-3">
+                  {(selectedSkillGroup === 'ALL'
+                    ? SKILL_GROUPS.slice(2)
+                    : SKILL_GROUPS.filter((g) => g.group === selectedSkillGroup)
+                  ).map((grp) => (
+                    <SkillGroupCard key={grp.group} grp={grp} />
+                  ))}
                 </div>
               </div>
             )}
 
-            {/* SPREAD 10: CH 06 CONTACT & RESUME (Pages 21–22) */}
-            {spread === 10 && !isLocked && (
+            {/* SPREAD 7: CH 06 CONTACT & RESUME (Pages 15–16) */}
+            {spread === 7 && !isLocked && (
               <div className="grid grid-cols-1 md:grid-cols-2 w-full h-full min-h-[460px]">
                 <div className="p-6 sm:p-10 flex flex-col justify-center border-b md:border-b-0 md:border-r border-neutral-300/70">
                   <div className="border border-cyan-700 text-cyan-800 font-display text-[10px] tracking-[0.2em] px-2.5 py-0.5 w-fit -rotate-1 mb-3">
@@ -689,10 +719,10 @@ export function Scrapbook() {
               </div>
             )}
 
-            {/* SPREAD 11: CAMERA ROLL & GUEST SELFIE (Pages 23–24) */}
-            {spread === 11 && (
+            {/* SPREAD 8: CAMERA ROLL & GUEST SELFIE (Pages 17–18) */}
+            {spread === 8 && (
               <div className="grid grid-cols-1 md:grid-cols-2 w-full h-full min-h-[460px]">
-                {/* Page 23 (Left): Guest Selfie Booth Slot */}
+                {/* Page 17 (Left): Guest Selfie Booth Slot */}
                 <div className="p-6 sm:p-10 flex flex-col justify-between border-b md:border-b-0 md:border-r border-neutral-300/70">
                   <div className="flex items-center justify-between gap-2 mb-4">
                     <h3 className="font-hand text-3xl sm:text-4xl font-bold text-[#1a2230]">
@@ -708,7 +738,13 @@ export function Scrapbook() {
                   <div className="flex-1 flex items-center justify-center">
                     {guestSelfie ? (
                       <div className="bg-white p-3 pb-5 border border-neutral-300 shadow-md -rotate-2 w-56 sm:w-64">
-                        <img src={guestSelfie.dataUrl} alt="Guest Polaroid Selfie" className="w-full aspect-square object-cover" />
+                        <SmartImage
+                          src={guestSelfie.dataUrl}
+                          alt="Guest Polaroid Selfie"
+                          containerClassName="relative w-full aspect-square overflow-hidden"
+                          className="w-full h-full object-cover"
+                          priority
+                        />
                         <div className="font-hand text-xl text-center mt-2 leading-none">{guestSelfie.caption}</div>
                         <div className="font-display text-[9px] text-center text-neutral-500 mt-1">{guestSelfie.date}</div>
                       </div>
@@ -726,7 +762,7 @@ export function Scrapbook() {
                   </div>
                 </div>
 
-                {/* Page 24 (Right): In-World Camera Roll */}
+                {/* Page 18 (Right): In-World Camera Roll */}
                 <div className="p-6 sm:p-10 flex flex-col">
                   <h3 className="font-hand text-3xl sm:text-4xl font-bold text-[#1d3b66] mb-4">
                     Camera Roll
@@ -739,7 +775,13 @@ export function Scrapbook() {
                     <div className="grid grid-cols-2 gap-3.5 items-start">
                       {capturedPhotos.map((ph, idx) => (
                         <div key={ph.id} className={`bg-white p-2 pb-3 border border-neutral-300 shadow-md ${idx % 2 === 0 ? 'rotate-1' : '-rotate-1'}`}>
-                          <img src={ph.dataUrl} alt={ph.caption} className="w-full aspect-[3/2] object-cover" />
+                          <SmartImage
+                            src={ph.dataUrl}
+                            alt={ph.caption}
+                            containerClassName="relative w-full aspect-[3/2] overflow-hidden"
+                            className="w-full h-full object-cover"
+                            priority
+                          />
                           <div className="font-hand text-sm text-center mt-1 leading-none truncate">{ph.caption}</div>
                           <div className="font-display text-[8px] text-center text-neutral-500 mt-0.5">{ph.date}</div>
                         </div>
@@ -812,7 +854,7 @@ export function Scrapbook() {
           </button>
           <span className="font-display text-xs text-white tracking-wider whitespace-nowrap">
             {chId ? `Chapter 0${chId} · ` : ''}
-            {leftPageNum}–{rightPageNum} / 24
+            {leftPageNum}–{rightPageNum} / {TOTAL_SPREADS * 2}
           </span>
           <button
             onClick={() => goSpread(spread + 1)}
